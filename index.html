@@ -12,6 +12,8 @@
 }
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
+body{overflow-y:auto}
+body>*{flex:none}
 body{background:var(--bark);color:var(--gold-soft);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
   padding:10px 12px 12px;display:flex;flex-direction:column;gap:10px;align-items:center;-webkit-tap-highlight-color:transparent}
 header{display:flex;align-items:center;gap:10px;width:100%;max-width:420px}
@@ -19,7 +21,7 @@ header .logo{width:40px;height:40px;flex:none}
 h1{font-size:17px;font-weight:700;letter-spacing:.2px;color:var(--gold)}
 #st{font-size:13px;opacity:.9;min-height:18px}
 #st.alert{color:#ff9c7a}
-#bd{width:min(100%,420px);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));touch-action:none;
+#bd{flex:none;width:min(100%,420px,calc(100vh - 168px));min-width:220px;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));touch-action:none;
   border:6px solid var(--bark2);outline:2px solid var(--gold);border-radius:14px;margin-top:10px;min-height:0;
   box-shadow:0 6px 0 #26190f}
 .sq{min-width:0;min-height:0;overflow:visible;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;
@@ -71,6 +73,14 @@ button:focus-visible,.sq:focus-visible{outline:3px solid var(--leaf);outline-off
 #promo .po{flex:none;width:64px;height:64px;padding:0;border-radius:14px;background:var(--cream);border:2px solid var(--oak);display:flex;align-items:center;justify-content:center;font-size:40px;line-height:1}
 #promo .po:hover{background:var(--gold)}
 #promo .cx{flex:none;padding:7px 22px}
+@media (max-height:540px){
+  body{padding:6px 10px 8px;gap:6px}
+  header img,header .logo{width:30px;height:30px}
+  h1{font-size:15px}
+  #st{font-size:12px;min-height:15px}
+  #bd{margin-top:8px;width:min(100%,420px,calc(100vh - 140px))}
+  button{padding:6px 4px}
+}
 @media (prefers-reduced-motion:reduce){.p.ghost{animation-duration:.01s}.halo img{animation:none}}
 </style>
 </head>
@@ -434,19 +444,33 @@ function remote(v){
   render(forward ? {f:v.last[0], t:v.last[1], old} : null);
   if (forward) sfx(old, v, true);
 }
-try {
-  const mod = await import("https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.0.0/+esm");
-  const OBR = mod.default;
-  OBR.onReady(async () => {
-    obr = OBR;
-    sy.textContent = "Synced with everyone in the room";
-    const md = await OBR.room.getMetadata();
-    if (md[KEY]) { S = md[KEY]; render(); }
-    OBR.room.onMetadataChange(m => { if (m[KEY]) remote(m[KEY]); });
-  });
-  setTimeout(() => { if (!obr) sy.textContent = "Offline mode (opened outside Owlbear)"; }, 2500);
-} catch (err) {
+function connected(OBR){
+  if (obr) return;
+  obr = OBR;
+  sy.textContent = "Synced with everyone in the room";
+  OBR.room.getMetadata().then(md => { if (md[KEY]) { S = md[KEY]; render(); } }).catch(() => {});
+  OBR.room.onMetadataChange(m => { if (m[KEY]) remote(m[KEY]); });
+}
+async function loadSdk(){
+  for (const url of ["https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.0.0/+esm", "https://esm.sh/@owlbear-rodeo/sdk@3.0.0"]) {
+    try { const m = await import(url); const o = m.default || m.OBR; if (o && o.onReady) return o; } catch (e) { console.warn("SDK load failed:", url, e); }
+  }
+  return null;
+}
+const OBR = await loadSdk();
+if (!OBR) {
   sy.textContent = "Couldn't load the Owlbear SDK. Playing offline.";
+} else {
+  const hasRef = new URLSearchParams(location.search).has("obrref");
+  sy.textContent = "Connecting to Owlbear…";
+  OBR.onReady(() => connected(OBR));
+  let tries = 0;
+  const poll = setInterval(() => {
+    if (obr) return clearInterval(poll);
+    if (OBR.isReady) { clearInterval(poll); return connected(OBR); }
+    if (++tries === 20) sy.textContent = `Offline (isAvailable=${OBR.isAvailable}, obrref=${hasRef ? "yes" : "no"}, inIframe=${window.self !== window.top})`;
+    if (tries > 60) clearInterval(poll);
+  }, 300);
 }
 </script>
 </body>
