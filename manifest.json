@@ -1,0 +1,14 @@
+{
+  "name": "Acorn's chess board",
+  "version": "1.0.0",
+  "manifest_version": 1,
+  "description": "Shared chess board for your Owlbear Rodeo room, acorn style.",
+  "author": "Acorn",
+  "action": {
+    "title": "Acorn's chess board",
+    "icon": "icon.svg",
+    "popover": "index.html",
+    "width": 440,
+    "height": 600
+  }
+}
