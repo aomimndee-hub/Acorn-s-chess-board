@@ -74,6 +74,10 @@ button:focus-visible,.sq:focus-visible{outline:3px solid var(--leaf);outline-off
 #promo .po{flex:none;width:64px;height:64px;padding:0;border-radius:14px;background:var(--cream);border:2px solid var(--oak);display:flex;align-items:center;justify-content:center;font-size:40px;line-height:1}
 #promo .po:hover{background:var(--gold)}
 #promo .cx{flex:none;padding:7px 22px}
+@media (max-width:460px){
+  button{font-size:11px;padding:8px 2px;white-space:nowrap}
+  .bar{gap:5px}
+}
 @media (max-height:540px){
   body{padding:6px 10px 8px;gap:6px}
   header img,header .logo{width:30px;height:30px}
@@ -84,6 +88,10 @@ button:focus-visible,.sq:focus-visible{outline:3px solid var(--leaf);outline-off
 }
 @media (prefers-reduced-motion:reduce){.p.ghost{animation-duration:.01s}.halo img{animation:none}}
 </style>
+<script type="module">
+import * as sdk from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.0.0/+esm";
+window.__OBR = sdk.default;
+</script>
 </head>
 <body>
 <header>
@@ -113,7 +121,7 @@ button:focus-visible,.sq:focus-visible{outline:3px solid var(--leaf);outline-off
   <button id="sn">Sound on</button>
 </div>
 <div id="sync"></div>
-<div id="ver">build 7</div>
+<div id="ver">build 8</div>
 <div id="promo" hidden></div>
 
 <script type="module">
@@ -464,11 +472,13 @@ function remote(v){
 function connected(OBR){
   if (obr) return;
   obr = OBR;
+  try { sessionStorage.removeItem("acornReload"); } catch {}
   sy.textContent = "Synced with everyone in the room";
   OBR.room.getMetadata().then(md => { if (md[KEY]) { S = md[KEY]; render(); } }).catch(() => {});
   OBR.room.onMetadataChange(m => { if (m[KEY]) remote(m[KEY]); });
 }
 async function loadSdk(){
+  if (window.__OBR && window.__OBR.onReady) return window.__OBR;
   for (const url of ["https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.0.0/+esm", "https://esm.sh/@owlbear-rodeo/sdk@3.0.0"]) {
     try { const m = await import(url); const o = m.default || m.OBR; if (o && o.onReady) return o; } catch (e) { console.warn("SDK load failed:", url, e); }
   }
@@ -485,6 +495,9 @@ if (!OBR) {
   const poll = setInterval(() => {
     if (obr) return clearInterval(poll);
     if (OBR.isReady) { clearInterval(poll); return connected(OBR); }
+    if (tries === 24 && !obr) {
+      try { if (!sessionStorage.getItem("acornReload")) { sessionStorage.setItem("acornReload", "1"); location.reload(); return; } } catch {}
+    }
     if (++tries === 20) sy.textContent = `Offline (isAvailable=${OBR.isAvailable}, obrref=${hasRef ? "yes" : "no"}, inIframe=${window.self !== window.top})`;
     if (tries > 60) clearInterval(poll);
   }, 300);
