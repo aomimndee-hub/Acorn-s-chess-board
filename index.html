@@ -66,6 +66,7 @@ button{flex:1;font:inherit;font-size:12.5px;font-weight:700;padding:9px 6px;bord
 button:hover{background:var(--gold);color:var(--ink)}
 button:focus-visible,.sq:focus-visible{outline:3px solid var(--leaf);outline-offset:-3px}
 #sync{font-size:11px;opacity:.6}
+#ver{font-size:9px;opacity:.35;margin-top:-6px}
 #promo{position:fixed;inset:0;background:rgba(30,18,8,.65);display:flex;align-items:center;justify-content:center;z-index:100}
 #promo[hidden]{display:none}
 #promo .box{background:var(--bark2);border:2px solid var(--gold);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px;align-items:center;font-weight:700;color:var(--gold)}
@@ -112,6 +113,7 @@ button:focus-visible,.sq:focus-visible{outline:3px solid var(--leaf);outline-off
   <button id="sn">Sound on</button>
 </div>
 <div id="sync"></div>
+<div id="ver">build 7</div>
 <div id="promo" hidden></div>
 
 <script type="module">
@@ -434,7 +436,22 @@ document.getElementById("sn").onclick = e => {
   unlock(); if (soundOn) setTimeout(() => thock("move", false), 60);
 };
 document.getElementById("fl").onclick = () => { flipped = !flipped; render(); };
+/* ---------- keep the board square whatever size the popover is ---------- */
+function fit(){
+  const cs = getComputedStyle(document.body), gap = parseFloat(cs.rowGap) || 0;
+  const kids = [...document.body.children].filter(e => e !== bd && getComputedStyle(e).position !== "fixed" && getComputedStyle(e).display !== "none");
+  const used = kids.reduce((a, e) => a + e.offsetHeight + (parseFloat(getComputedStyle(e).marginTop) || 0), 0);
+  const other = used + gap * kids.length + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + (parseFloat(getComputedStyle(bd).marginTop) || 0);
+  const w = document.documentElement.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const size = Math.floor(Math.max(180, Math.min(420, w, window.innerHeight - other - 4)));
+  bd.style.width = bd.style.height = size + "px";
+  bd.style.minWidth = "0";
+}
+window.addEventListener("resize", fit);
 render();
+fit();
+requestAnimationFrame(fit);
+setTimeout(fit, 400);
 
 /* ---------- Owlbear sync (board still works if the SDK can't load) ---------- */
 function remote(v){
