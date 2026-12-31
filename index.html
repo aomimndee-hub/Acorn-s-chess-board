@@ -17,9 +17,9 @@ body>*{flex:none}
 body{overflow-y:auto;background:var(--bark);color:var(--gold-soft);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
   padding:10px;display:flex;flex-direction:column;gap:7px;align-items:center;-webkit-tap-highlight-color:transparent}
 header{display:flex;align-items:center;gap:10px;width:100%;max-width:440px}
-header .logo{width:42px;height:42px}
-h1{font:700 23px/1.05 Almendra,Georgia,serif;color:var(--gold)}
-#st{font-size:13px;min-height:18px}
+header .logo{width:36px;height:36px}
+h1{flex:1;white-space:nowrap;font:700 21px/1.05 Almendra,Georgia,serif;color:var(--gold)}
+#st{width:100%;max-width:440px;height:19px;font-size:14px;line-height:19px;padding-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #st.alert{color:#ffab8c;font-weight:700}
 
 /* player strips */
@@ -88,7 +88,7 @@ button:hover{background:var(--gold);color:var(--ink)}
 button:active{transform:translateY(2px);box-shadow:inset 0 0 0 1.5px #8a6539,0 1px 0 #21160e}
 button:focus-visible,.sq:focus-visible{outline:3px solid var(--leaf);outline-offset:-3px}
 #sync{font-size:11px;color:#c3ad84}
-#ver{font-size:9px;opacity:.5;margin-top:-5px}
+#ver{font-size:9px;opacity:.5}
 
 /* promotion and end-of-game cards */
 #promo{position:fixed;inset:0;background:rgba(30,18,8,.65);display:flex;align-items:center;justify-content:center;z-index:100}
@@ -106,20 +106,76 @@ button:focus-visible,.sq:focus-visible{outline:3px solid var(--leaf);outline-off
 #end .box.live{animation:card .35s .9s cubic-bezier(.2,.9,.3,1.2) backwards}
 @keyframes card{from{opacity:0;transform:scale(.85)}}
 #end .kings img{height:100px}
-#end .row{display:flex;gap:8px}
+#end .box{max-width:calc(100% - 12px)}
+#end .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#end .msg{overflow-wrap:anywhere}
 #end .row button{padding:9px 14px}
 
+/* tables */
+
+#tabs{display:flex;gap:4px;flex:none}
+#tabs[hidden]{display:none}
+#tabs button{flex:none;width:30px;height:36px;padding:3px 0 0;font-size:13px;line-height:1.2;box-shadow:inset 0 0 0 1px #6b4a2f}
+#tabs button[aria-pressed=true]{background:var(--gold);color:var(--ink);box-shadow:none}
+#tabs .mine:not([aria-pressed=true]){box-shadow:inset 0 0 0 2px var(--leaf)}
+.pips{display:flex;justify-content:center;gap:3px;margin-top:3px}
+.pips i{width:7px;height:7px;border-radius:50%;box-shadow:inset 0 0 0 1px #a88f63}
+.pips .w{background:#fff;box-shadow:0 0 0 1px var(--ink)}
+.pips .b{background:#b0644e;box-shadow:0 0 0 1px var(--ink)}
+.side b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42%}
+.side small{font-size:11px;opacity:.75}
+.side.empty b{opacity:.65}
+.took{overflow:hidden}
+.lead{white-space:nowrap}
+.seat{flex:none;padding:5px 11px;background:var(--gold);color:var(--ink);box-shadow:none}
+.seat.quiet{background:none;color:#d9c49a;box-shadow:inset 0 0 0 1px #8a6539;font-weight:400;font-size:11.5px;padding:4px 9px}
+.seat:hover,.seat.quiet:hover{background:var(--gold-soft);color:var(--ink)}
+.sq{cursor:default}
+.sq.own,.sq.mv{cursor:pointer}
+
+/* moves */
+.moves{display:flex;align-items:center;gap:4px;width:100%;max-width:440px;height:28px}
+.moves button{flex:none;background:none;box-shadow:none;border-radius:6px;padding:4px 6px}
+.moves button:hover:not(:disabled){background:var(--bark3);color:var(--gold-soft)}
+.moves button:active{transform:none}
+#back,#fwd{width:32px;height:28px;padding:0 0 3px;font-size:22px;line-height:1;background:var(--bark2)}
+#ml{position:relative;flex:1;min-width:0;display:flex;align-items:center;gap:1px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+#ml::-webkit-scrollbar{display:none}
+#ml [aria-current]{background:var(--gold);color:var(--ink)}
+.no{font-size:12px;color:#b39b70;padding-left:6px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+button:disabled{opacity:.4;cursor:default}
+button:disabled:hover{background:var(--bark2);color:var(--gold-soft)}
+button:disabled:active{transform:none}
+#sn{flex:none;width:42px;padding:0;display:flex;align-items:center;justify-content:center}
+#sn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#sn[aria-pressed=true] .mute,#sn[aria-pressed=false] .waves{display:none}
+.foot{max-width:440px;text-align:center;line-height:1.3}
+
+/* review */
+#ev{position:absolute;right:4px;top:17px;bottom:17px;width:9px;border-radius:3px;overflow:hidden;background:#6e3b2d;box-shadow:0 0 0 1px var(--ink)}
+#ev[hidden]{display:none}
+#ev i{position:absolute;left:0;right:0;bottom:0;height:50%;background:#fff;transition:height .3s}
+#ev.flip i{bottom:auto;top:0}
+#arrow{position:absolute;inset:17px;z-index:6;pointer-events:none}
+#arrow path{fill:var(--leaf);fill-opacity:.85;stroke:var(--ink);stroke-width:.03}
+.badge{position:absolute;top:-6px;right:-6px;z-index:7;width:21px;height:21px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:11.5px;font-weight:700;line-height:1;color:#fff;box-shadow:0 0 0 1.5px var(--ink);pointer-events:none}
+.g-brilliant{background:#12817a}.g-great{background:#3d6fa8}.g-best,.g-excellent{background:#4b7a2a}.g-good,.g-forced,.g-book{background:#6f6450}
+.g-inaccuracy{background:#946a00}.g-miss,.g-mistake{background:#b5520f}.g-blunder{background:#b3261e}
+.t-inaccuracy,.t-mistake,.t-miss,.t-blunder{color:#ffb79c}
+.t-brilliant,.t-great,.t-best{color:var(--leaf)}
+
 @media (max-width:360px){button{font-size:11px;padding:8px 2px}.bar{gap:5px}}
+@media (max-width:420px){#end .kings img{height:64px}#end .box{font-size:20px;gap:8px;padding:10px 12px 14px}header{flex-wrap:wrap;row-gap:6px}#tabs{width:100%}#tabs button{flex:1}}
 @media (max-height:560px){
   body{padding:6px 10px 8px;gap:5px}
   header .logo{width:28px;height:28px}
   h1{font-size:18px}
-  #st{font-size:12px;min-height:15px}
   .side{height:28px}
   .face{width:24px;height:24px}
   .face img{width:30px}
   button{padding:6px 4px}
-  #end .kings img{height:60px}
 }
 @media (prefers-reduced-motion:reduce){
   .p.ghost{animation-duration:.01s}
@@ -149,27 +205,35 @@ window.__OBR = sdk.default;
   <path d="M32 3L33.2 6.3L36.5 7.5L33.2 8.7L32 12L30.8 8.7L27.5 7.5L30.8 6.3Z" fill="#ffe9a0"/>
 </svg>
 
-  <div><h1>Acorn's chess board</h1><div id="st"></div></div>
+  <h1>Acorn's chess board</h1>
+  <nav id="tabs" aria-label="Tables" hidden></nav>
 </header>
+<div id="st" role="status"></div>
 <div class="side" id="top"></div>
 <div id="frame">
   <div id="bd" role="grid" aria-label="Chess board"></div>
+  <svg id="arrow" viewBox="0 0 8 8" aria-hidden="true"></svg>
+  <div id="ev" role="img" hidden><i></i></div>
   <div id="end" role="status" hidden></div>
 </div>
 <div class="side" id="bot"></div>
+<div class="moves">
+  <button id="back" aria-label="Previous move">‹</button><div id="ml"></div><button id="fwd" aria-label="Next move">›</button>
+</div>
 <div class="bar">
   <button id="nw">New game</button>
   <button id="un">Undo</button>
-  <button id="fl">Flip board</button>
-  <button id="sn">Sound on</button>
+  <button id="rv">Review</button>
+  <button id="fl">Flip</button>
+  <button id="sn" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="waves" d="M16 8.500a5 5 0 0 1 0 7M18.500 6a8.500 8.500 0 0 1 0 12"/><path class="mute" d="M16 9.500l5 5m0-5l-5 5"/></svg></button>
 </div>
-<div id="sync"></div>
-<div id="ver">build 9</div>
+<div class="foot"><span id="sync"></span> <span id="ver">build 10</span></div>
 <div id="promo" hidden></div>
 
 <script type="module">
-const KEY = "com.acorn.chess/state";
-const START = "rnbqkbnr" + "pppppppp" + ".".repeat(32) + "PPPPPPPP" + "RNBQKBNR";
+import {VAL, isW, first, enc, replay, legal, whiteToMove, inCheck, san, sqName} from "./js/rules.js";
+import {GRADE, scorePosition, grade, chance, score} from "./js/review.js";
+
 const HALO = "pieces/halo.webp";
 /* keep the bob in step when the board is redrawn */
 const haloHTML = () => `<span class="halo"><img src="${HALO}" alt="" draggable="false" style="animation-delay:-${Math.round(performance.now() % 5600)}ms"></span>`;
@@ -181,81 +245,6 @@ const NAME = {k:"king",q:"queen",r:"rook",b:"bishop",n:"knight",p:"pawn"};
 const pieceSrc = p => IMG[isW(p) ? "w" : "b"][p.toLowerCase()];
 const pieceInner = p => `<img src="${pieceSrc(p)}" alt="" draggable="false" decoding="sync">`;
 const pieceCls = p => (isW(p) ? "w" : "b") + " t-" + p.toLowerCase();
-const fresh = () => ({b:START,t:"w",c:"KQkq",e:-1,last:null,msg:"",prev:null});
-const isW = ch => ch !== "." && ch === ch.toUpperCase();
-
-let S = fresh(), sel = null, targets = [], flipped = false, obr = null, drag = null, down = null;
-
-/* ---------- chess rules ---------- */
-function gen(b, i, e, atk){
-  const p = b[i], w = isW(p), t = p.toLowerCase(), r = i >> 3, f = i & 7, out = [];
-  const add = (r2, f2) => {
-    if (r2 < 0 || r2 > 7 || f2 < 0 || f2 > 7) return false;
-    const j = r2 * 8 + f2, q = b[j];
-    if (q === ".") { out.push(j); return true; }
-    if (isW(q) !== w) out.push(j);
-    return false;
-  };
-  if (t === "n") {
-    [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([a,c]) => add(r+a, f+c));
-  } else if (t === "k") {
-    for (let a=-1;a<=1;a++) for (let c=-1;c<=1;c++) { if (a || c) add(r+a, f+c); }
-  } else if (t === "p") {
-    const d = w ? -1 : 1;
-    for (const c of [-1,1]) {
-      const r2 = r+d, f2 = f+c;
-      if (r2 < 0 || r2 > 7 || f2 < 0 || f2 > 7) continue;
-      const j = r2*8+f2;
-      if (atk || (b[j] !== "." && isW(b[j]) !== w) || (j === e && b[j] === ".")) out.push(j);
-    }
-    if (!atk) {
-      const r1 = r+d;
-      if (r1 >= 0 && r1 <= 7 && b[r1*8+f] === ".") {
-        out.push(r1*8+f);
-        if (r === (w ? 6 : 1) && b[(r+2*d)*8+f] === ".") out.push((r+2*d)*8+f);
-      }
-    }
-  } else {
-    const dirs = [];
-    if (t !== "b") dirs.push([1,0],[-1,0],[0,1],[0,-1]);
-    if (t !== "r") dirs.push([1,1],[1,-1],[-1,1],[-1,-1]);
-    for (const [a,c] of dirs) { let k = 1; while (add(r+a*k, f+c*k)) k++; }
-  }
-  return out;
-}
-function attacked(b, sq, byW){
-  for (let i = 0; i < 64; i++) if (b[i] !== "." && isW(b[i]) === byW && gen(b, i, -1, true).includes(sq)) return true;
-  return false;
-}
-function mv(s, f, t, promo){
-  const a = [...s.b], p = a[f], w = isW(p), lp = p.toLowerCase();
-  let c = s.c, e = -1;
-  if (lp === "p" && t === s.e && a[t] === "." && (f&7) !== (t&7)) a[(f>>3)*8 + (t&7)] = ".";
-  if (lp === "k" && Math.abs(t-f) === 2) {
-    const h = w ? 56 : 0;
-    if (t > f) { a[h+5] = a[h+7]; a[h+7] = "."; } else { a[h+3] = a[h]; a[h] = "."; }
-  }
-  a[t] = p; a[f] = ".";
-  if (lp === "p" && ((t>>3) === 0 || (t>>3) === 7)) a[t] = promo ? (w ? promo.toUpperCase() : promo.toLowerCase()) : (w ? "Q" : "q");
-  if (lp === "p" && Math.abs(t-f) === 16) e = (f+t)/2;
-  if (lp === "k") c = c.replace(w ? /[KQ]/g : /[kq]/g, "");
-  for (const q of [f,t]) { if (q===63) c=c.replace("K",""); if (q===56) c=c.replace("Q",""); if (q===7) c=c.replace("k",""); if (q===0) c=c.replace("q",""); }
-  return {b:a.join(""), t:w?"b":"w", c, e, last:[f,t]};
-}
-function legal(s, i){
-  const b = s.b, p = b[i], w = isW(p), m = gen(b, i, s.e, false);
-  if (p.toLowerCase() === "k") {
-    const h = w ? 56 : 0, R = w ? "R" : "r";
-    if (i === h+4 && !attacked(b, i, !w)) {
-      if (s.c.includes(w?"K":"k") && b[h+5]==="." && b[h+6]==="." && b[h+7]===R && !attacked(b,h+5,!w)) m.push(h+6);
-      if (s.c.includes(w?"Q":"q") && b[h+3]==="." && b[h+2]==="." && b[h+1]==="." && b[h]===R && !attacked(b,h+3,!w)) m.push(h+2);
-    }
-  }
-  return m.filter(j => { const n = mv(s, i, j); return !attacked(n.b, n.b.indexOf(w?"K":"k"), !w); });
-}
-const whiteToMove = s => s.t === "w";
-const hasMove = s => { for (let i=0;i<64;i++) if (s.b[i] !== "." && isW(s.b[i]) === whiteToMove(s) && legal(s,i).length) return true; return false; };
-const inCheck = s => attacked(s.b, s.b.indexOf(whiteToMove(s)?"K":"k"), !whiteToMove(s));
 
 /* ---------- chess-board sound (synthesised, no files) ---------- */
 let AC = null, soundOn = true;
@@ -312,14 +301,59 @@ function sfx(old, n, slid){
   thock(old.b[t] !== "." || ep ? "capture" : "move", slid, castle);
 }
 
+/* ---------- tables: each one is its own game with its own two seats ---------- */
+const TABLES = 6, OLD = "com.acorn.chess/state", key = n => `com.acorn.chess/t${n}`;
+const SIDE = {w:"XAcorn", b:"Acorn"}, other = c => c === "w" ? "b" : "w";
+/* record in the room: r revision, m moves, w/b seats {i:player id, n:name}, x side that resigned, s start position if not the usual one */
+const blank = () => ({r:0, m:"", w:null, b:null, x:null});
+const BEGIN = first();
+let md = {}, table = 1, mode = "connecting", me = {id:"", name:"", gm:false}, obr = null, writing = 0;
+let T = blank(), G = replay("", BEGIN), S = G.pos[0];
+let view = null, R = null;                         // position being looked at (null = live), review in progress
+let syncText = "", sel = null, targets = [], flipped = false, drag = null, down = null, note = "";
+
+const seatOk = s => s && typeof s.i === "string" ? {i:s.i, n:String(s.n || "Player").slice(0, 24)} : null;
+function read(n){
+  const v = md[key(n)];
+  if (v && typeof v.m === "string") return {r:+v.r || 0, m:v.m, w:seatOk(v.w), b:seatOk(v.b), x:v.x === "w" || v.x === "b" ? v.x : null, ...(v.s ? {s:v.s} : {})};
+  const o = n === 1 && !v && md[OLD];              // game left over from before there were tables
+  if (o && typeof o.b === "string" && o.b.length === 64 && o.last && !o.msg) return {...blank(), s:{b:o.b, t:o.t, c:o.c, e:o.e}};
+  return blank();
+}
+const starts = new Map();                          // one object per start position, so replay can continue from it
+function startOf(t){
+  if (!t.s) return BEGIN;
+  const k = JSON.stringify(t.s);
+  if (!starts.has(k)) starts.set(k, {...t.s, last:null});
+  return starts.get(k);
+}
+const live = () => G.pos.at(-1);
+const holds = c => mode === "offline" || (mode === "online" && T[c]?.i === me.id);
+const solo = () => holds("w") && holds("b");
+const over = () => T.x ? {win:other(T.x), resign:T.x} : G.over;
+const who = c => T[c]?.n || SIDE[c];
+const canMove = () => view === null && !R && !over() && holds(live().t);
+const canReset = () => mode !== "connecting" && (holds("w") || holds("b") || me.gm || (!T.w && !T.b));
+const canUndo = () => !R && G.moves.length > 0 && (solo() || (!over() && holds(other(live().t))));
+const canReview = () => G.moves.length > 0 && (over() || solo());
+const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+function result(){
+  const o = over(); if (!o) return "";
+  return o.resign ? `${who(o.resign)} resigned. ${who(o.win)} wins` : o.mate ? `Checkmate! ${who(o.win)} wins` : o.draw;
+}
+
 /* ---------- UI ---------- */
-const bd = document.getElementById("bd"), st = document.getElementById("st"), sy = document.getElementById("sync");
-const side = s => s.t === "w" ? "XAcorn" : "Acorn";
+const $ = id => document.getElementById(id);
+const bd = $("bd"), st = $("st"), sy = $("sync"), ml = $("ml"), po = $("promo");
 const sqEl = i => bd.querySelector(`[data-i="${i}"]`);
 
 function render(anim){
+  S = view === null ? live() : G.pos[view];
   document.querySelectorAll(".p.drag").forEach(g => { if (!drag || drag.ghost !== g) g.remove(); });
-  const kingSq = inCheck(S) ? S.b.indexOf(whiteToMove(S)?"K":"k") : -1;
+  const at = view ?? G.pos.length - 1, last = at === G.pos.length - 1;
+  const kingSq = inCheck(S) ? S.b.indexOf(whiteToMove(S)?"K":"k") : -1, o = over();
+  const fallen = !last || !o ? -1 : o.mate ? kingSq : o.resign ? S.b.indexOf(o.resign === "w" ? "K" : "k") : -1;
+  const g = R && at > 0 ? grade(G, R.A, at-1) : null, mine = canMove();
   const focus = document.activeElement?.closest?.(".sq")?.dataset.i;
   let h = "";
   for (let k = 0; k < 64; k++) {
@@ -328,62 +362,202 @@ function render(anim){
     if (S.last && S.last.includes(i)) cls.push("last");
     if (sel === i) cls.push("sel");
     if (i === kingSq) cls.push("chk");
-    if (i === kingSq && S.msg) cls.push("fallen");
+    if (i === fallen) cls.push("fallen");
+    if (mine && p !== "." && isW(p) === whiteToMove(S)) cls.push("own");
     if (targets.includes(i)) cls.push("mv"); if (targets.includes(i) && p !== ".") cls.push("cap");
     const showR = flipped ? f===7 : f===0, showF = flipped ? r===0 : r===7;
-    h += `<div class="${cls.join(" ")}" data-i="${i}" role="gridcell" tabindex="0" aria-label="${"abcdefgh"[f]}${8-r}${p === "." ? "" : `, ${isW(p) ? "white" : "brown"} ${NAME[p.toLowerCase()]}`}">` +
+    h += `<div class="${cls.join(" ")}" data-i="${i}" role="gridcell" tabindex="0" aria-label="${sqName(i)}${p === "." ? "" : `, ${isW(p) ? "white" : "brown"} ${NAME[p.toLowerCase()]}`}">` +
       (showR ? `<span class="co r">${8-r}</span>` : "") + (showF ? `<span class="co f">${"abcdefgh"[f]}</span>` : "") +
       (p !== "." && isW(p) ? haloHTML() : "") +
-      (p !== "." ? `<span class="p ${pieceCls(p)}">${pieceInner(p)}</span>` : "") + `</div>`;
+      (p !== "." ? `<span class="p ${pieceCls(p)}">${pieceInner(p)}</span>` : "") +
+      (g && S.last[1] === i ? `<span class="badge g-${g.k}">${GRADE[g.k].icon}</span>` : "") + `</div>`;
   }
   bd.innerHTML = h;
   if (focus !== undefined) sqEl(focus).focus({preventScroll:true});
-  renderSides();
-  renderEnd(!!anim);
-  st.className = "";
-  if (S.msg) { st.textContent = S.msg; st.className = "alert"; }
-  else { st.textContent = `${side(S)} to move` + (kingSq >= 0 ? ". Check!" : ""); if (kingSq >= 0) st.className = "alert"; }
+  renderStatus(g, at);
+  renderTabs(); renderSides(); renderMoves(at); renderBar(); renderEnd(!!anim);
+  renderReview(g, at);
   if (anim) play(anim);
 }
 
-/* ---------- player strips: who is who, what they captured, who is ahead ---------- */
-const VAL = {q:9,r:5,b:3,n:3,p:1}, FULL = {q:1,r:2,b:2,n:2,p:8};
-function lost(white){                              // read from the board, so it stays right after undo or a late join
+function renderStatus(g, at){
+  st.className = "";
+  const c = S.t, chk = inCheck(S);
+  if (note) st.textContent = note;
+  else if (R) {
+    const n = at + (G.pos[0].t === "b" ? 1 : 0), num = `${n+1 >> 1}${n % 2 ? "." : "…"} `;
+    if (!at) st.textContent = "Step through the moves with the arrows";
+    else if (!g) st.textContent = `${num}${G.san[at-1]}`;
+    else {
+      st.className = "t-" + g.k;
+      st.textContent = `${num}${G.san[at-1]} ${GRADE[g.k].text}` + (g.isBest || ["forced","book"].includes(g.k) ? "" : `. Best was ${san(G.pos[at-1], g.best.f, g.best.t, g.best.p)}`);
+    }
+  }
+  else if (mode === "connecting") st.textContent = "Connecting…";
+  else if (view !== null) st.textContent = `Looking back, ${G.pos.length-1-view} ${G.pos.length-1-view === 1 ? "move" : "moves"} ago`;
+  else if (over()) { st.textContent = result(); st.className = "alert"; }
+  else {
+    st.textContent = (holds(c) && !solo() ? "Your turn" : mode === "online" && !T[c] ? `Waiting for someone to play ${SIDE[c]}` : `${who(c)} to move`) + (chk ? ". Check!" : "");
+    if (chk) st.className = "alert";
+  }
+}
+let noteTimer = 0;
+function say(text){
+  note = text; clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => { note = ""; render(); }, 2200);
+  render();
+}
+
+function renderTabs(){
+  const el = $("tabs"); el.hidden = mode !== "online"; if (el.hidden) return;
+  el.innerHTML = Array.from({length:TABLES}, (_, k) => {
+    const n = k + 1, t = n === table ? T : read(n), mine = t.w?.i === me.id || t.b?.i === me.id;
+    const label = `Table ${n}. ${["w","b"].map(c => `${SIDE[c]}: ${t[c] ? t[c].n : "empty seat"}`).join(", ")}`;
+    return `<button data-n="${n}" class="${mine ? "mine" : ""}" aria-pressed="${n === table}" aria-label="${esc(label)}" title="${esc(label)}">${n}` +
+      `<span class="pips"><i class="${t.w ? "w" : ""}"></i><i class="${t.b ? "b" : ""}"></i></span></button>`;
+  }).join("");
+}
+
+/* ---------- player strips: seat, captures, who is ahead ---------- */
+const FULL = {q:1,r:2,b:2,n:2,p:8};
+function lost(white){                              // read from the board, so it is right for any position
   const n = k => [...S.b].filter(c => c === (white ? k.toUpperCase() : k)).length;
   const out = {}; let promoted = 0;
   for (const k of "qrbn") { const d = FULL[k] - n(k); out[k] = Math.max(0, d); promoted += Math.max(0, -d); }
   out.p = Math.max(0, FULL.p - n("p") - promoted);
   return out;
 }
-const material = white => [...S.b].reduce((a, c) => a + (c !== "." && isW(c) === white ? VAL[c.toLowerCase()] || 0 : 0), 0);
+const material = white => [...S.b].reduce((a, c) => a + (c !== "." && isW(c) === white ? VAL[c.toLowerCase()] : 0), 0);
 function renderSides(){
   for (const [id, white] of [["top", flipped], ["bot", !flipped]]) {
-    const el = document.getElementById(id), got = lost(!white), lead = material(white) - material(!white);
-    const own = white ? "K" : "k";
-    el.className = "side" + (whiteToMove(S) === white && !S.msg ? " on" : "");
-    el.innerHTML = `<span class="face"><img src="${pieceSrc(own)}" alt=""></span><b>${white ? "XAcorn" : "Acorn"}</b><span class="took">` +
-      [..."qrbnp"].map(k => got[k] ? `<span class="grp" role="img" aria-label="${got[k]} ${NAME[k]} captured">` +
-        `<img src="${pieceSrc(white ? k : k.toUpperCase())}" alt="">`.repeat(got[k]) + `</span>` : "").join("") +
-      `</span>` + (lead > 0 ? `<span class="lead" aria-label="${lead} points ahead">+${lead}</span>` : "");
+    const el = $(id), c = white ? "w" : "b", got = lost(!white), lead = material(white) - material(!white), acc = R ? accuracy(c) : null;
+    const seat = mode !== "online" ? "" : !T[c] ? `<button class="seat" data-sit="${c}">Sit here</button>`
+      : T[c].i === me.id ? `<button class="seat quiet" data-free="${c}">Leave</button>`
+      : me.gm ? `<button class="seat quiet" data-free="${c}">Free seat</button>` : "";
+    el.className = "side" + (S.t === c && !over() && !R ? " on" : "") + (mode === "online" && !T[c] ? " empty" : "");
+    el.innerHTML = `<span class="face"><img src="${pieceSrc(white ? "K" : "k")}" alt=""></span><b>${esc(who(c))}</b>` + (T[c] ? `<small>${SIDE[c]}</small>` : "") +
+      `<span class="took">` + [..."qrbnp"].map(k => got[k] ? `<span class="grp" role="img" aria-label="${got[k]} ${NAME[k]} captured">` +
+        `<img src="${pieceSrc(white ? k : k.toUpperCase())}" alt="">`.repeat(got[k]) + `</span>` : "").join("") + `</span>` +
+      (acc !== null ? `<span class="lead">${acc.toFixed(1)}% accurate</span>` : lead > 0 ? `<span class="lead" aria-label="${lead} points ahead">+${lead}</span>` : "") + (R ? "" : seat);
+  }
+}
+for (const id of ["top","bot"]) $(id).onclick = e => {
+  const b = e.target.closest("button"); if (!b || mode !== "online") return;
+  const {sit, free} = b.dataset;
+  if (sit && !T[sit]) { write({...T, [sit]:{i:me.id, n:me.name}}); orient(); render(); }
+  else if (free && T[free] && (T[free].i === me.id || me.gm)) write({...T, [free]:null});
+};
+
+/* ---------- move list ---------- */
+function renderMoves(at){
+  const off = G.pos[0].t === "b" ? 1 : 0;
+  $("back").disabled = at === 0; $("fwd").disabled = at === G.pos.length - 1;
+  ml.innerHTML = G.san.length ? G.san.map((m, i) => {
+    const g = R && grade(G, R.A, i), n = i + off;
+    return (n % 2 === 0 || i === 0 ? `<span class="no">${(n>>1)+1}${n % 2 ? "…" : "."}</span>` : "") +
+      `<button data-v="${i+1}"${at === i+1 ? ' aria-current="true"' : ""}>${g ? `<i class="dot g-${g.k}"></i>` : ""}${m}</button>`;
+  }).join("") : `<span class="no">Moves will be listed here</span>`;
+  const cur = ml.querySelector("[aria-current]");
+  ml.scrollLeft = cur ? cur.offsetLeft - ml.clientWidth/2 + cur.offsetWidth/2 : 0;
+}
+function look(v){
+  v = Math.max(0, Math.min(G.pos.length - 1, v));
+  const was = view ?? G.pos.length - 1; if (v === was) return;
+  view = v === G.pos.length - 1 && !R ? null : v;
+  sel = null; targets = []; po.hidden = true;
+  if (over()) end.hidden = true;
+  const step = v === was + 1 ? G.moves[was] : null, old = G.pos[was];
+  render(step ? {...step, old} : null);
+  if (step) sfx(old, S, true);
+}
+ml.onclick = e => { const b = e.target.closest("button"); if (b) look(+b.dataset.v); };
+$("back").onclick = () => look((view ?? G.pos.length-1) - 1);
+$("fwd").onclick = () => look((view ?? G.pos.length-1) + 1);
+document.addEventListener("keydown", e => {
+  if (!po.hidden || !G.moves.length) return;
+  if (e.key === "ArrowLeft") $("back").click(); else if (e.key === "ArrowRight") $("fwd").click(); else return;
+  e.preventDefault();
+});
+
+/* ---------- game review ---------- */
+function accuracy(c){
+  const all = G.moves.map((_, i) => G.pos[i].t === c ? grade(G, R.A, i) : null).filter(Boolean);
+  return all.length ? all.reduce((a, g) => a + g.acc, 0) / all.length : null;
+}
+async function startReview(){
+  if (!canReview()) return;
+  const mine = R = {A:[], failed:false}, g = G;
+  view = 0; sel = null; targets = []; end.hidden = true;
+  render();
+  try {
+    for (let i = 0; i < g.pos.length; i++) {
+      const line = await scorePosition(g, i);
+      if (R !== mine) return;
+      mine.A[i] = line;
+      if (!drag) render();
+    }
+  } catch (e) { console.warn(e); if (R === mine) { mine.failed = true; render(); } }
+}
+function stopReview(){ R = null; view = null; render(); }
+function renderReview(g, at){
+  const ev = $("ev"), ar = $("arrow"), a = R?.A[at]?.[0];
+  ev.hidden = !R; ev.className = flipped ? "flip" : "";
+  if (R) {
+    if (a) { ev.firstChild.style.height = chance(a) * 100 + "%"; ev.setAttribute("aria-label", `Evaluation ${score(a)}`); }
+    const n = R.A.length;
+    sy.textContent = R.failed ? "The engine stopped. Close the review and try again" : n < G.pos.length ? `Reviewing position ${n+1} of ${G.pos.length}` : a ? `Evaluation ${score(a)}` : "";
+  } else sy.textContent = syncText;
+  ar.innerHTML = "";
+  if (g && !g.isBest && !["forced","book"].includes(g.k)) {
+    const xy = i => { const k = flipped ? 63-i : i; return [(k&7) + .5, (k>>3) + .5]; };
+    const [x, y] = xy(g.best.f), [X, Y] = xy(g.best.t), d = Math.hypot(X-x, Y-y), a = Math.atan2(Y-y, X-x) * 180 / Math.PI;
+    ar.innerHTML = `<path transform="translate(${x} ${y}) rotate(${a})" d="M.2-.1H${d-.35}V-.27L${d} 0 ${d-.35} .27V.1H.2z"/>`;
   }
 }
 
+/* ---------- buttons ---------- */
+let armed = 0;
+function renderBar(){
+  const playing = G.moves.length > 0 && !over(), nw = $("nw");
+  nw.textContent = armed ? "Tap to confirm" : playing && !solo() && (holds("w") || holds("b")) ? "Resign" : "New game";
+  nw.disabled = !canReset() || !!R;
+  $("un").disabled = !canUndo();
+  $("rv").textContent = R ? "Close review" : "Review";
+  $("rv").disabled = !R && !canReview();
+  $("rv").title = R || canReview() ? "" : "Opens when the game is over";
+}
+const newGame = () => { if (canReset()) write({m:"", w:T.w, b:T.b, x:null}, true); };
+$("nw").onclick = () => {
+  const playing = G.moves.length > 0 && !over();
+  if (playing && !armed) { armed = setTimeout(() => { armed = 0; renderBar(); }, 3000); return renderBar(); }
+  clearTimeout(armed); armed = 0;
+  if (playing && !solo() && (holds("w") || holds("b"))) write({...T, x:holds("w") ? "w" : "b"});
+  else newGame();
+};
+$("un").onclick = () => { if (canUndo()) write({...T, m:T.x ? G.m : G.m.slice(0, -3), x:null}, true); };
+$("rv").onclick = () => R ? stopReview() : startReview();
+$("fl").onclick = () => { flipped = !flipped; render(); };
+$("sn").onclick = () => {
+  soundOn = !soundOn; $("sn").setAttribute("aria-pressed", soundOn);
+  unlock(); if (soundOn) setTimeout(() => thock("move", false), 60);
+};
+
 /* ---------- end of game ---------- */
-const end = document.getElementById("end");
-function renderEnd(live){
-  if (!S.msg) { end.hidden = true; end.innerHTML = ""; return; }
+const end = $("end");
+function renderEnd(isNew){
+  const o = over();
+  if (!o) { end.hidden = true; end.innerHTML = ""; return; }
   if (end.innerHTML) return;                       // already shown (or closed) for this game
-  const mate = inCheck(S), winner = whiteToMove(S) ? "k" : "K";
-  end.innerHTML = `<div class="box${live ? " live" : ""}">` +
-    `<div class="kings">${(mate ? [winner] : ["K","k"]).map(k => `<img src="${pieceSrc(k)}" alt="">`).join("")}</div>` +
-    `<div class="msg"></div><div class="row"><button data-a="new">New game</button><button data-a="see">View board</button></div></div>`;
-  end.querySelector(".msg").textContent = S.msg;
-  end.hidden = false;
-  if (live && mate) leaves(frame.clientWidth/2, -10, 26, true);
+  end.innerHTML = `<div class="box${isNew ? " live" : ""}">` +
+    `<div class="kings">${(o.win ? [o.win === "w" ? "K" : "k"] : ["K","k"]).map(k => `<img src="${pieceSrc(k)}" alt="">`).join("")}</div>` +
+    `<div class="msg"></div><div class="row"><button data-a="rev">Review game</button>${canReset() ? '<button data-a="new">New game</button>' : ""}<button data-a="see">View board</button></div></div>`;
+  end.querySelector(".msg").textContent = result();
+  end.hidden = !!R || view !== null;
+  if (isNew && o.mate) leaves(frame.clientWidth/2, -10, 26, true);
 }
 end.onclick = e => {
   const a = e.target.closest("button")?.dataset.a;
-  if (a === "new") commit(fresh(), true); else if (a === "see") end.hidden = true;
+  if (a === "new") newGame(); else if (a === "rev") { end.hidden = true; startReview(); } else if (a === "see") end.hidden = true;
 };
 
 /* ---------- leaves: a small burst on capture, a fall on checkmate ---------- */
@@ -453,26 +627,44 @@ function play({f, t, old, noSlide}){
   }
 }
 
-function commit(n, noAnim){
-  const old = S;
-  const forward = n.prev && n.prev.b === old.b && n.last;
-  po.hidden = true;
-  S = n; sel = null; targets = [];
-  render(forward ? {f:n.last[0], t:n.last[1], old, noSlide:!!noAnim} : null);
-  if (forward) sfx(old, n, !noAnim);
-  if (obr) obr.room.setMetadata({[KEY]: n}).catch(() => {});
+/* ---------- changing the game ---------- */
+function show(nt, noSlide, quiet){                 // draw a new record of the table we are at
+  const old = G, oldT = T;
+  T = nt; G = replay(T.m, startOf(T), old);
+  const same = G.start === old.start && G.m === old.m && T.x === oldT.x;
+  if (same && !quiet) return render();             // only the seats changed
+  const step = !quiet && G.start === old.start && G.m.length === old.m.length + 3 && G.m.startsWith(old.m);
+  if (!step) end.innerHTML = "";
+  R = null; view = null; sel = null; targets = []; po.hidden = true; note = "";
+  render(step ? {...G.moves.at(-1), old:old.pos.at(-1), noSlide} : null);
+  if (step) sfx(old.pos.at(-1), live(), !noSlide);
 }
-function doMove(f, t, noAnim, promo){
-  const n = mv(S, f, t, promo);
-  n.prev = {...S, prev: null};
-  n.msg = hasMove(n) ? "" : (inCheck(n) ? `Checkmate! ${side(S)} wins` : "Draw by stalemate");
-  commit(n, noAnim);
+function write(nt, noSlide){
+  nt.r = T.r + 1;
+  md = {...md, [key(table)]:nt};
+  show(read(table), noSlide);
+  if (!obr) return;
+  writing++;
+  obr.room.setMetadata({[key(table)]:nt}).catch(() => {
+    obr.room.getMetadata().then(m => { md = m; show(read(table)); say("That didn't reach the room. Try again"); }).catch(() => {});
+  }).finally(() => { writing--; });
 }
-const po = document.getElementById("promo");
+function orient(){ flipped = mode === "online" && holds("b") && !holds("w"); }
+function goTable(n){
+  table = n; end.innerHTML = "";
+  try { localStorage.setItem("acornTable:" + obr?.room.id, n); } catch {}
+  T = read(n); G = replay(T.m, startOf(T)); orient(); show(T, true, true); fit();
+}
+$("tabs").onclick = e => { const b = e.target.closest("button"); if (b && +b.dataset.n !== table) goTable(+b.dataset.n); };
+
 function movePiece(f, t, noAnim){
   const p = S.b[f];
   if (p.toLowerCase() === "p" && ((t>>3) === 0 || (t>>3) === 7)) return askPromo(f, t, noAnim);
   doMove(f, t, noAnim);
+}
+function doMove(f, t, noAnim, promo){
+  if (!canMove() || !legal(live(), f).includes(t)) return render();
+  write({...T, m:G.m + enc(f, t, promo)}, noAnim);
 }
 function askPromo(f, t, noAnim){
   const c = isW(S.b[f]) ? "w" : "b";
@@ -487,9 +679,13 @@ function askPromo(f, t, noAnim){
   };
 }
 function click(i){
-  if (S.msg) return;
+  if (R || over()) return;
   if (sel !== null && targets.includes(i)) return movePiece(sel, i, false);
   const p = S.b[i];
+  if (!canMove()) {
+    if (p !== "." && mode === "online" && view === null) say(!holds("w") && !holds("b") ? (T.w && T.b ? "You're watching this game" : "Take a seat to play") : `It's ${who(live().t)}'s turn`);
+    return;
+  }
   if (p !== "." && isW(p) === whiteToMove(S) && sel !== i) { sel = i; targets = legal(S, i); }
   else { sel = null; targets = []; }
   render();
@@ -500,11 +696,11 @@ bd.addEventListener("pointerdown", e => {
   if (!e.isPrimary) return;                       // ignore the second finger
   if (drag && drag.ghost) drag.ghost.remove();    // clear any stale ghost
   drag = null; down = null;
-  const q = e.target.closest(".sq"); if (!q || S.msg) return;
+  const q = e.target.closest(".sq"); if (!q) return;
   const i = +q.dataset.i, p = S.b[i];
   down = {i, x:e.clientX, y:e.clientY, sel:false};
   drag = null;
-  if (p !== "." && isW(p) === whiteToMove(S)) {
+  if (canMove() && p !== "." && isW(p) === whiteToMove(S)) {
     if (sel !== i) { sel = i; targets = legal(S, i); down.sel = true; render(); }
     drag = {i, ghost:null};
     try { bd.setPointerCapture(e.pointerId); } catch {}
@@ -550,13 +746,6 @@ bd.addEventListener("keydown", e => {
   if (e.key === "Enter" || e.key === " ") { const q = e.target.closest(".sq"); if (q) { e.preventDefault(); click(+q.dataset.i); } }
 });
 
-document.getElementById("nw").onclick = () => commit(fresh(), true);
-document.getElementById("un").onclick = () => { if (S.prev) commit({...S.prev, prev: null}, true); };
-document.getElementById("sn").onclick = e => {
-  soundOn = !soundOn; e.target.textContent = soundOn ? "Sound on" : "Sound off";
-  unlock(); if (soundOn) setTimeout(() => thock("move", false), 60);
-};
-document.getElementById("fl").onclick = () => { flipped = !flipped; render(); };
 /* ---------- keep the board square whatever size the popover is ---------- */
 function fit(){
   const cs = getComputedStyle(document.body), gap = parseFloat(cs.rowGap) || 0;
@@ -573,22 +762,28 @@ fit();
 requestAnimationFrame(fit);
 setTimeout(fit, 400);
 
-/* ---------- Owlbear sync (board still works if the SDK can't load) ---------- */
-function remote(v){
-  const old = S, forward = v.prev && v.prev.b === old.b && v.last;
-  po.hidden = true;
-  S = v; sel = null; targets = [];
-  render(forward ? {f:v.last[0], t:v.last[1], old} : null);
-  if (forward) sfx(old, v, true);
-}
-function connected(OBR){
+/* ---------- Owlbear sync (without the SDK it is a local two-player board) ---------- */
+function online(OBR){
   if (obr) return;
   obr = OBR;
   try { sessionStorage.removeItem("acornReload"); } catch {}
-  sy.textContent = "Synced with everyone in the room";
-  OBR.room.getMetadata().then(md => { if (md[KEY]) { S = md[KEY]; render(); } }).catch(() => {});
-  OBR.room.onMetadataChange(m => { if (m[KEY]) remote(m[KEY]); });
+  Promise.all([OBR.player.getId(), OBR.player.getName(), OBR.player.getRole(), OBR.room.getMetadata()]).then(([id, name, role, m]) => {
+    me = {id, name:name || "Player", gm:role === "GM"}; md = m; mode = "online";
+    syncText = "Synced with everyone in the room";
+    const all = Array.from({length:TABLES}, (_, k) => k + 1), at = n => { const t = read(n); return t.w?.i === id || t.b?.i === id; };
+    let seen = 0; try { seen = +localStorage.getItem("acornTable:" + OBR.room.id); } catch {}
+    goTable(all.includes(seen) && at(seen) ? seen : all.find(at) || (all.includes(seen) ? seen : 1));
+    OBR.player.onChange(p => { me = {id:p.id, name:p.name || "Player", gm:p.role === "GM"}; if (!drag) render(); });
+    OBR.room.onMetadataChange(m => {
+      const stale = writing && (+m[key(table)]?.r || 0) < T.r;      // our own move is still on its way
+      const keep = md[key(table)];
+      md = stale ? {...m, [key(table)]:keep} : m;
+      const nt = read(table);
+      if (JSON.stringify(nt) !== JSON.stringify(T)) show(nt); else renderTabs();
+    });
+  }).catch(e => { console.warn(e); obr = null; goOffline("Couldn't read the room. Playing on this screen only"); });
 }
+function goOffline(text){ if (mode === "connecting") mode = "offline"; syncText = text; render(); fit(); }
 async function loadSdk(){
   if (window.__OBR && window.__OBR.onReady) return window.__OBR;
   for (const url of ["https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.0.0/+esm", "https://esm.sh/@owlbear-rodeo/sdk@3.0.0"]) {
@@ -597,20 +792,18 @@ async function loadSdk(){
   return null;
 }
 const OBR = await loadSdk();
-if (!OBR) {
-  sy.textContent = "Couldn't load the Owlbear SDK. Playing offline.";
-} else {
-  const hasRef = new URLSearchParams(location.search).has("obrref");
-  sy.textContent = "Connecting to Owlbear…";
-  OBR.onReady(() => connected(OBR));
+if (!OBR) goOffline("Couldn't load the Owlbear SDK. Playing on this screen only");
+else if (!OBR.isAvailable) goOffline("Open this inside Owlbear Rodeo to play with others");
+else {
+  OBR.onReady(() => online(OBR));
   let tries = 0;
   const poll = setInterval(() => {
     if (obr) return clearInterval(poll);
-    if (OBR.isReady) { clearInterval(poll); return connected(OBR); }
-    if (tries === 24 && !obr) {
+    if (OBR.isReady) { clearInterval(poll); return online(OBR); }
+    if (++tries === 24) {
       try { if (!sessionStorage.getItem("acornReload")) { sessionStorage.setItem("acornReload", "1"); location.reload(); return; } } catch {}
+      goOffline("Couldn't reach Owlbear. Playing on this screen only");
     }
-    if (++tries === 20) sy.textContent = `Offline (isAvailable=${OBR.isAvailable}, obrref=${hasRef ? "yes" : "no"}, inIframe=${window.self !== window.top})`;
     if (tries > 60) clearInterval(poll);
   }, 300);
 }
