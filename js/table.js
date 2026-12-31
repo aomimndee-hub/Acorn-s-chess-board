@@ -2,6 +2,7 @@
 import {first} from "./rules.js";
 
 export const TABLES = 6, OLD = "com.acorn.chess/state", BOARD = "com.acorn.chess/board";
+export const COACH = "com.acorn.chess/coach", coachOn = md => md[COACH] === true;      // is the GM letting moves be rated?
 export const key = n => `com.acorn.chess/t${n}`;
 export const SIDE = {w:"XAcorn", b:"Acorn"}, other = c => c === "w" ? "b" : "w";
 export const NAME = {k:"king",q:"queen",r:"rook",b:"bishop",n:"knight",p:"pawn"};

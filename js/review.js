@@ -35,9 +35,10 @@ function engine(){
 let queue = Promise.resolve();
 const cache = new Map();
 /* score a position, always from white's side: [{cp, mate, uci}] with the best line first */
-export function analyse(f){
-  if (cache.has(f)) return Promise.resolve(cache.get(f));
-  const run = () => cache.has(f) ? cache.get(f) : new Promise((ok, fail) => {
+export function analyse(f, quick){
+  const id = (quick ? "quick " : "") + f;
+  if (cache.has(id)) return Promise.resolve(cache.get(id));
+  const run = () => cache.has(id) ? cache.get(id) : new Promise((ok, fail) => {
     const lines = [], sign = f.split(" ")[1] === "w" ? 1 : -1, w = engine();
     const timer = setTimeout(() => { waiting = null; worker?.terminate(); worker = null; fail(new Error("engine timeout")); }, 20000);
     waiting = {
@@ -45,11 +46,12 @@ export function analyse(f){
       line:l => {
         const m = l.match(/ multipv (\d+) score (cp|mate) (-?\d+) (?!lowerbound|upperbound).*? pv (\S+)/);
         if (m) lines[m[1]-1] = m[2] === "mate" ? {mate:sign * m[3], uci:m[4]} : {cp:sign * m[3], uci:m[4]};
-        if (l.startsWith("bestmove")) { clearTimeout(timer); waiting = null; cache.set(f, lines); ok(lines); }
+        if (l.startsWith("bestmove")) { clearTimeout(timer); waiting = null; cache.set(id, lines); ok(lines); }
       }
     };
+    if (quick) w.postMessage("ucinewgame");        // forget earlier searches, so everyone gets the same result
     w.postMessage("position fen " + f);
-    w.postMessage("go depth 15 movetime 900");
+    w.postMessage(quick ? "go depth 11" : "go depth 15 movetime 900");
   });
   return queue = queue.then(run, run);
 }
@@ -59,10 +61,10 @@ const PAWN = 160;
 export const chance = l => l.mate !== undefined ? (l.mate > 0 ? 1 : 0) : 1 / (1 + Math.exp(-0.368208 * l.cp / PAWN));
 export const score = l => l.mate !== undefined ? (l.text || (l.mate < 0 ? "-M" : "M") + Math.abs(l.mate)) : (l.cp > 0 ? "+" : "") + (l.cp / PAWN).toFixed(1);
 
-export function scorePosition(g, i){
+export function scorePosition(g, i, quick){
   if (i === g.pos.length - 1 && g.over) return Promise.resolve([g.over.mate ? {mate:g.over.win === "w" ? 1 : -1, text:"Mate"} : {cp:0}]);
   const black = g.pos[0].t === "b" ? 1 : 0;
-  return analyse(fen(g.pos[i], g.half[i], 1 + (i + black >> 1)));
+  return analyse(fen(g.pos[i], g.half[i], 1 + (i + black >> 1)), quick);
 }
 
 /* does the move leave a piece that can be won for good? */
