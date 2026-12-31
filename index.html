@@ -145,6 +145,10 @@ button:focus-visible,.sq:focus-visible{outline:3px solid var(--leaf);outline-off
 #ml::-webkit-scrollbar{display:none}
 #ml [aria-current]{background:var(--gold);color:var(--ink)}
 .no{font-size:12px;color:#b39b70;padding-left:6px}
+.moves #co{border-radius:99px;font-size:11.5px;font-weight:400;padding:4px 9px;box-shadow:inset 0 0 0 1px #8a6539;color:#d9c49a}
+.moves #co[hidden]{display:none}
+.moves #co[aria-pressed=true]{background:var(--gold);color:var(--ink);box-shadow:none}
+#st .rate{font-weight:700}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
 button:disabled{opacity:.4;cursor:default}
 button:disabled:hover{background:var(--bark2);color:var(--gold-soft)}
@@ -222,6 +226,7 @@ window.__OBR = sdk.default;
 <div class="side" id="bot"></div>
 <div class="moves">
   <button id="back" aria-label="Previous move">‹</button><div id="ml"></div><button id="fwd" aria-label="Next move">›</button>
+  <button id="co" aria-pressed="false" title="Show everyone how good each move was, as it is played" hidden>Rate moves</button>
 </div>
 <div class="bar">
   <button id="nw">New game</button>
@@ -230,13 +235,14 @@ window.__OBR = sdk.default;
   <button id="fl">Flip</button>
   <button id="sn" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="waves" d="M16 8.500a5 5 0 0 1 0 7M18.500 6a8.500 8.500 0 0 1 0 12"/><path class="mute" d="M16 9.500l5 5m0-5l-5 5"/></svg></button>
 </div>
-<div class="foot"><span id="sync"></span> <span id="ver">build 11</span></div>
+<div class="foot"><span id="sync"></span> <span id="ver">build 13</span></div>
 <div id="promo" hidden></div>
 
 <script type="module">
 import {VAL, isW, enc, replay, legal, whiteToMove, inCheck, san, sqName} from "./js/rules.js";
-import {TABLES, BOARD, SIDE, BEGIN, NAME, key, other, blank, readTable, startOf, whoOf, overOf, resultOf} from "./js/table.js";
+import {TABLES, BOARD, COACH, coachOn, SIDE, BEGIN, NAME, key, other, blank, readTable, startOf, whoOf, overOf, resultOf} from "./js/table.js";
 import {boardsOf, placeBoard} from "./js/map.js";
+import {makeCoach} from "./js/coach.js";
 import {GRADE, scorePosition, grade, chance, score} from "./js/review.js";
 
 const HALO = "pieces/halo.webp";
@@ -309,6 +315,8 @@ function sfx(old, n, slid){
 let md = {}, table = 1, mode = "connecting", me = {id:"", name:"", gm:false}, obr = null, writing = 0;
 let T = blank(), G = replay("", BEGIN), S = G.pos[0];
 let view = null, R = null;                         // position being looked at (null = live), review in progress
+let coaching = false;                              // rating moves as they are played; the GM decides
+const coach = makeCoach(() => { if (!drag && !R) render(); });
 let syncText = "", sel = null, targets = [], flipped = false, drag = null, down = null, note = "";
 
 const read = n => readTable(md, n);
@@ -335,7 +343,8 @@ function render(anim){
   const at = view ?? G.pos.length - 1, last = at === G.pos.length - 1;
   const kingSq = inCheck(S) ? S.b.indexOf(whiteToMove(S)?"K":"k") : -1, o = over();
   const fallen = !last || !o ? -1 : o.mate ? kingSq : o.resign ? S.b.indexOf(o.resign === "w" ? "K" : "k") : -1;
-  const g = R && at > 0 ? grade(G, R.A, at-1) : null, mine = canMove();
+  coach.watch(coaching ? G : null);
+  const rate = i => R ? grade(G, R.A, i) : coach.grade(i), g = at > 0 ? rate(at-1) : null, mine = canMove();
   const focus = document.activeElement?.closest?.(".sq")?.dataset.i;
   let h = "";
   for (let k = 0; k < 64; k++) {
@@ -357,8 +366,8 @@ function render(anim){
   bd.innerHTML = h;
   if (focus !== undefined) sqEl(focus).focus({preventScroll:true});
   renderStatus(g, at);
-  renderMap(); renderTabs(); renderSides(); renderMoves(at); renderBar(); renderEnd(!!anim);
-  renderReview(g, at);
+  renderMap(); renderTabs(); renderSides(); renderMoves(at, rate); renderBar(); renderEnd(!!anim);
+  renderReview(R ? g : null, at);
   if (anim) play(anim);
 }
 
@@ -381,6 +390,9 @@ function renderStatus(g, at){
   else {
     st.textContent = (holds(c) && !solo() ? "Your turn" : mode === "online" && !T[c] ? `Waiting for someone to play ${SIDE[c]}` : `${who(c)} to move`) + (chk ? ". Check!" : "");
     if (chk) st.className = "alert";
+  }
+  if (g && !R && !note && !over()) {
+    const s = document.createElement("span"); s.className = "rate t-" + g.k; s.textContent = `${G.san[at-1]} ${GRADE[g.k].text}. `; st.prepend(s);
   }
 }
 let noteTimer = 0;
@@ -431,11 +443,11 @@ for (const id of ["top","bot"]) $(id).onclick = e => {
 };
 
 /* ---------- move list ---------- */
-function renderMoves(at){
+function renderMoves(at, rate){
   const off = G.pos[0].t === "b" ? 1 : 0;
   $("back").disabled = at === 0; $("fwd").disabled = at === G.pos.length - 1;
   ml.innerHTML = G.san.length ? G.san.map((m, i) => {
-    const g = R && grade(G, R.A, i), n = i + off;
+    const g = rate(i), n = i + off;
     return (n % 2 === 0 || i === 0 ? `<span class="no">${(n>>1)+1}${n % 2 ? "…" : "."}</span>` : "") +
       `<button data-v="${i+1}"${at === i+1 ? ' aria-current="true"' : ""}>${g ? `<i class="dot g-${g.k}"></i>` : ""}${m}</button>`;
   }).join("") : `<span class="no">Moves will be listed here</span>`;
@@ -506,6 +518,8 @@ function renderBar(){
   $("un").disabled = !canUndo();
   $("rv").textContent = R ? "Close review" : "Review";
   $("rv").disabled = !R && !canReview();
+  $("co").hidden = !(mode === "offline" || (mode === "online" && me.gm));
+  $("co").setAttribute("aria-pressed", coaching);
   $("rv").title = R || canReview() ? "" : "Opens when the game is over";
 }
 const newGame = () => { if (canReset()) write({m:"", w:T.w, b:T.b, x:null}, true); };
@@ -518,6 +532,15 @@ $("nw").onclick = () => {
 };
 $("un").onclick = () => { if (canUndo()) write({...T, m:T.x ? G.m : G.m.slice(0, -3), x:null}, true); };
 $("rv").onclick = () => R ? stopReview() : startReview();
+$("co").onclick = () => {
+  const on = !coaching;
+  if (mode === "online") {
+    if (!me.gm) return;
+    md = {...md, [COACH]:on};
+    obr.room.setMetadata({[COACH]:on}).catch(async () => { md = await obr.room.getMetadata(); coaching = coachOn(md); say("That didn't reach the room. Try again"); });
+  }
+  coaching = on; render();
+};
 $("fl").onclick = () => { flipped = !flipped; render(); };
 $("sn").onclick = () => {
   soundOn = !soundOn; $("sn").setAttribute("aria-pressed", soundOn);
@@ -778,7 +801,7 @@ function online(OBR){
   obr = OBR;
   try { sessionStorage.removeItem("acornReload"); } catch {}
   Promise.all([OBR.player.getId(), OBR.player.getName(), OBR.player.getRole(), OBR.room.getMetadata()]).then(([id, name, role, m]) => {
-    me = {id, name:name || "Player", gm:role === "GM"}; md = m; mode = "online";
+    me = {id, name:name || "Player", gm:role === "GM"}; md = m; mode = "online"; coaching = coachOn(m);
     syncText = "Synced with everyone in the room";
     const all = Array.from({length:TABLES}, (_, k) => k + 1), at = n => { const t = read(n); return t.w?.i === id || t.b?.i === id; };
     let seen = 0; try { seen = +localStorage.getItem("acornTable:" + OBR.room.id); } catch {}
@@ -789,8 +812,9 @@ function online(OBR){
       const stale = writing && (+m[key(table)]?.r || 0) < T.r;      // our own move is still on its way
       const keep = md[key(table)];
       md = stale ? {...m, [key(table)]:keep} : m;
-      const nt = read(table);
-      if (JSON.stringify(nt) !== JSON.stringify(T)) show(nt); else renderTabs();
+      const nt = read(table), was = coaching;
+      coaching = coachOn(md);
+      if (JSON.stringify(nt) !== JSON.stringify(T)) show(nt); else if (was !== coaching && !drag) render(); else renderTabs();
     });
   }).catch(e => { console.warn(e); obr = null; goOffline("Couldn't read the room. Playing on this screen only"); });
 }
