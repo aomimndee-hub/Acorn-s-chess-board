@@ -19,7 +19,9 @@ body{overflow-y:auto;background:var(--bark);color:var(--gold-soft);font-family:"
 header{display:flex;align-items:center;gap:10px;width:100%;max-width:440px}
 header .logo{width:36px;height:36px}
 h1{flex:1;white-space:nowrap;font:700 21px/1.05 Almendra,Georgia,serif;color:var(--gold)}
-#st{width:100%;max-width:440px;height:19px;font-size:14px;line-height:19px;padding-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.line{display:flex;align-items:center;gap:8px;width:100%;max-width:440px;min-height:26px;padding-right:10px}
+#mp[hidden]{display:none}
+#st{flex:1;min-width:0;height:19px;font-size:14px;line-height:19px;padding-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #st.alert{color:#ffab8c;font-weight:700}
 
 /* player strips */
@@ -184,6 +186,7 @@ button:disabled:active{transform:none}
 </style>
 <script type="module">
 import * as sdk from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.0.0/+esm";
+window.__SDK = sdk;
 window.__OBR = sdk.default;
 </script>
 </head>
@@ -208,7 +211,7 @@ window.__OBR = sdk.default;
   <h1>Acorn's chess board</h1>
   <nav id="tabs" aria-label="Tables" hidden></nav>
 </header>
-<div id="st" role="status"></div>
+<div class="line"><div id="st" role="status"></div><button id="mp" class="seat" hidden>Put on map</button></div>
 <div class="side" id="top"></div>
 <div id="frame">
   <div id="bd" role="grid" aria-label="Chess board"></div>
@@ -227,11 +230,13 @@ window.__OBR = sdk.default;
   <button id="fl">Flip</button>
   <button id="sn" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="waves" d="M16 8.500a5 5 0 0 1 0 7M18.500 6a8.500 8.500 0 0 1 0 12"/><path class="mute" d="M16 9.500l5 5m0-5l-5 5"/></svg></button>
 </div>
-<div class="foot"><span id="sync"></span> <span id="ver">build 10</span></div>
+<div class="foot"><span id="sync"></span> <span id="ver">build 11</span></div>
 <div id="promo" hidden></div>
 
 <script type="module">
-import {VAL, isW, first, enc, replay, legal, whiteToMove, inCheck, san, sqName} from "./js/rules.js";
+import {VAL, isW, enc, replay, legal, whiteToMove, inCheck, san, sqName} from "./js/rules.js";
+import {TABLES, BOARD, SIDE, BEGIN, NAME, key, other, blank, readTable, startOf, whoOf, overOf, resultOf} from "./js/table.js";
+import {boardsOf, placeBoard} from "./js/map.js";
 import {GRADE, scorePosition, grade, chance, score} from "./js/review.js";
 
 const HALO = "pieces/halo.webp";
@@ -241,7 +246,6 @@ const IMG = {w:{}, b:{}};
 for (const c of "wb") for (const k of "kqrbnp") IMG[c][k] = `pieces/${c}${k}.webp`;
 /* hold decoded copies so redrawing the board never flickers */
 const PRELOAD = [HALO, ...Object.values(IMG.w), ...Object.values(IMG.b)].map(src => { const i = new Image(); i.src = src; return i; });
-const NAME = {k:"king",q:"queen",r:"rook",b:"bishop",n:"knight",p:"pawn"};
 const pieceSrc = p => IMG[isW(p) ? "w" : "b"][p.toLowerCase()];
 const pieceInner = p => `<img src="${pieceSrc(p)}" alt="" draggable="false" decoding="sync">`;
 const pieceCls = p => (isW(p) ? "w" : "b") + " t-" + p.toLowerCase();
@@ -302,45 +306,23 @@ function sfx(old, n, slid){
 }
 
 /* ---------- tables: each one is its own game with its own two seats ---------- */
-const TABLES = 6, OLD = "com.acorn.chess/state", key = n => `com.acorn.chess/t${n}`;
-const SIDE = {w:"XAcorn", b:"Acorn"}, other = c => c === "w" ? "b" : "w";
-/* record in the room: r revision, m moves, w/b seats {i:player id, n:name}, x side that resigned, s start position if not the usual one */
-const blank = () => ({r:0, m:"", w:null, b:null, x:null});
-const BEGIN = first();
 let md = {}, table = 1, mode = "connecting", me = {id:"", name:"", gm:false}, obr = null, writing = 0;
 let T = blank(), G = replay("", BEGIN), S = G.pos[0];
 let view = null, R = null;                         // position being looked at (null = live), review in progress
 let syncText = "", sel = null, targets = [], flipped = false, drag = null, down = null, note = "";
 
-const seatOk = s => s && typeof s.i === "string" ? {i:s.i, n:String(s.n || "Player").slice(0, 24)} : null;
-function read(n){
-  const v = md[key(n)];
-  if (v && typeof v.m === "string") return {r:+v.r || 0, m:v.m, w:seatOk(v.w), b:seatOk(v.b), x:v.x === "w" || v.x === "b" ? v.x : null, ...(v.s ? {s:v.s} : {})};
-  const o = n === 1 && !v && md[OLD];              // game left over from before there were tables
-  if (o && typeof o.b === "string" && o.b.length === 64 && o.last && !o.msg) return {...blank(), s:{b:o.b, t:o.t, c:o.c, e:o.e}};
-  return blank();
-}
-const starts = new Map();                          // one object per start position, so replay can continue from it
-function startOf(t){
-  if (!t.s) return BEGIN;
-  const k = JSON.stringify(t.s);
-  if (!starts.has(k)) starts.set(k, {...t.s, last:null});
-  return starts.get(k);
-}
+const read = n => readTable(md, n);
 const live = () => G.pos.at(-1);
 const holds = c => mode === "offline" || (mode === "online" && T[c]?.i === me.id);
 const solo = () => holds("w") && holds("b");
-const over = () => T.x ? {win:other(T.x), resign:T.x} : G.over;
-const who = c => T[c]?.n || SIDE[c];
+const over = () => overOf(T, G);
+const who = c => whoOf(T, c);
 const canMove = () => view === null && !R && !over() && holds(live().t);
 const canReset = () => mode !== "connecting" && (holds("w") || holds("b") || me.gm || (!T.w && !T.b));
 const canUndo = () => !R && G.moves.length > 0 && (solo() || (!over() && holds(other(live().t))));
 const canReview = () => G.moves.length > 0 && (over() || solo());
 const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-function result(){
-  const o = over(); if (!o) return "";
-  return o.resign ? `${who(o.resign)} resigned. ${who(o.win)} wins` : o.mate ? `Checkmate! ${who(o.win)} wins` : o.draw;
-}
+const result = () => resultOf(T, G);
 
 /* ---------- UI ---------- */
 const $ = id => document.getElementById(id);
@@ -375,7 +357,7 @@ function render(anim){
   bd.innerHTML = h;
   if (focus !== undefined) sqEl(focus).focus({preventScroll:true});
   renderStatus(g, at);
-  renderTabs(); renderSides(); renderMoves(at); renderBar(); renderEnd(!!anim);
+  renderMap(); renderTabs(); renderSides(); renderMoves(at); renderBar(); renderEnd(!!anim);
   renderReview(g, at);
   if (anim) play(anim);
 }
@@ -541,6 +523,34 @@ $("sn").onclick = () => {
   soundOn = !soundOn; $("sn").setAttribute("aria-pressed", soundOn);
   unlock(); if (soundOn) setTimeout(() => thock("move", false), 60);
 };
+
+/* ---------- the board on the map ---------- */
+let onMap = [], scene = false, may = {put:false, take:false};
+function renderMap(){
+  const here = onMap.some(i => i.metadata[BOARD].t === table), b = $("mp");
+  b.hidden = !(mode === "online" && scene && (here ? may.take : may.put));
+  b.textContent = here ? "Take off map" : "Put on map";
+  b.classList.toggle("quiet", here);
+}
+$("mp").onclick = async () => {
+  const ids = onMap.filter(i => i.metadata[BOARD].t === table).map(i => i.id);
+  $("mp").disabled = true;
+  try {
+    if (ids.length) await obr.scene.items.deleteItems(ids);
+    else { await placeBoard(window.__SDK, table); obr.action.close(); }
+  } catch (e) { console.warn(e); say("Couldn't change the map. Ask the GM for prop permission"); }
+  $("mp").disabled = false;
+};
+async function watchMap(){
+  const S = obr.scene, take = items => { onMap = boardsOf(items); renderMap(); };
+  const allow = async () => {
+    const can = p => me.gm ? true : obr.player.hasPermission(p);
+    may = {put:await can("PROP_CREATE"), take:await can("PROP_DELETE")}; renderMap();
+  };
+  const ready = async r => { scene = r; take(r ? await S.items.getItems() : []); };
+  S.onReadyChange(ready); S.items.onChange(take); obr.room.onPermissionsChange(allow);
+  await allow(); await ready(await S.isReady());
+}
 
 /* ---------- end of game ---------- */
 const end = $("end");
@@ -773,6 +783,7 @@ function online(OBR){
     const all = Array.from({length:TABLES}, (_, k) => k + 1), at = n => { const t = read(n); return t.w?.i === id || t.b?.i === id; };
     let seen = 0; try { seen = +localStorage.getItem("acornTable:" + OBR.room.id); } catch {}
     goTable(all.includes(seen) && at(seen) ? seen : all.find(at) || (all.includes(seen) ? seen : 1));
+    watchMap().catch(e => console.warn(e));
     OBR.player.onChange(p => { me = {id:p.id, name:p.name || "Player", gm:p.role === "GM"}; if (!drag) render(); });
     OBR.room.onMetadataChange(m => {
       const stale = writing && (+m[key(table)]?.r || 0) < T.r;      // our own move is still on its way
@@ -787,7 +798,7 @@ function goOffline(text){ if (mode === "connecting") mode = "offline"; syncText 
 async function loadSdk(){
   if (window.__OBR && window.__OBR.onReady) return window.__OBR;
   for (const url of ["https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.0.0/+esm", "https://esm.sh/@owlbear-rodeo/sdk@3.0.0"]) {
-    try { const m = await import(url); const o = m.default || m.OBR; if (o && o.onReady) return o; } catch (e) { console.warn("SDK load failed:", url, e); }
+    try { const m = await import(url); const o = m.default || m.OBR; if (o && o.onReady) { window.__SDK = m; return o; } } catch (e) { console.warn("SDK load failed:", url, e); }
   }
   return null;
 }

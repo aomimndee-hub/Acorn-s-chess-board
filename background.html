@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><title>Acorn's chess board on the map</title>
+<!-- a static import, so the SDK is listening before Owlbear says it is ready -->
+<script type="module">
+import * as sdk from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.0.0/+esm";
+window.__SDK = sdk;
+</script>
+</head>
+<body>
+<script type="module">
+import {runMap} from "./js/map.js";
+const sdk = window.__SDK || await import("https://esm.sh/@owlbear-rodeo/sdk@3.0.0");
+if (sdk.default.isAvailable) runMap(sdk);
+</script>
+</body>
+</html>
