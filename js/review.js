@@ -1,12 +1,12 @@
 /* Game review: Stockfish scores every position, then each move is graded by how much
    winning chance it gave away (the same idea, and the same cut-offs, chess.com describes). */
-import {START, VAL, isW, whiteToMove, legal, mv, fen, sqIndex} from "./rules.js";
+import {START, VAL, isW, whiteToMove, legal, mv, fen, sqIndex, gen, attacked, hasMove, inCheck} from "./rules.js";
 
 /* in the order chess.com lists them; the pictures are map/rate-<key>.webp */
 export const GRADE = {
   brilliant:{name:"Brilliant", text:"is brilliant"}, great:{name:"Great", text:"is a great move"}, best:{name:"Best", text:"is the best move"},
   excellent:{name:"Excellent", text:"is excellent"}, good:{name:"Good", text:"is good"}, book:{name:"Book", text:"is a book move"}, forced:{name:"Forced", text:"is forced"},
-  interesting:{name:"Interesting", text:"is interesting"}, inaccuracy:{name:"Inaccuracy", text:"is an inaccuracy"}, mistake:{name:"Mistake", text:"is a mistake"},
+  tricky:{name:"Tricky", text:"is a tricky move"}, inaccuracy:{name:"Inaccuracy", text:"is an inaccuracy"}, mistake:{name:"Mistake", text:"is a mistake"},
   miss:{name:"Miss", text:"misses a chance"}, blunder:{name:"Blunder", text:"is a blunder"}
 };
 
@@ -95,6 +95,33 @@ function sacrifice(s, n, {f, t}){
 }
 const options = s => { let n = 0; for (let i = 0; i < 64; i++) if (s.b[i] !== "." && isW(s.b[i]) === whiteToMove(s)) n += legal(s, i).length; return n; };
 
+/* could the side that just moved mate next, if the other side did nothing? */
+function mateThreat(n){
+  if (inCheck(n)) return false;                    // a check has to be answered, so it is not a quiet threat
+  const s = {...n, t:whiteToMove(n) ? "b" : "w", e:-1};
+  for (let i = 0; i < 64; i++) if (s.b[i] !== "." && isW(s.b[i]) === whiteToMove(s)) for (const t of legal(s, i)) {
+    const c = mv(s, i, t); if (inCheck(c) && !hasMove(c)) return true;
+  }
+  return false;
+}
+/* does the piece on t hit two things worth having, without being up for capture itself? */
+function fork(n, t){
+  const foe = whiteToMove(n), worth = VAL[n.b[t].toLowerCase()];
+  for (let i = 0; i < 64; i++) if (n.b[i] !== "." && isW(n.b[i]) === foe && legal(n, i).includes(t)) return false;
+  return gen(n.b, t, -1, true).filter(q => {
+    const p = n.b[q]; if (p === "." || isW(p) !== foe) return false;
+    const v = VAL[p.toLowerCase()];
+    return p.toLowerCase() === "k" || (worth && v > worth) || (v >= 3 && !attacked(n.b, q, foe));
+  }).length >= 2;
+}
+/* chess.com's Tricky label: a good move or an inaccuracy that sets the opponent a hard problem, by a sacrifice,
+   a mate threat or a fork, when the best move doesn't do the same. Stepping back doesn't count */
+function tricky(s, m, best){
+  const n = mv(s, m.f, m.t, m.p), b = mv(s, best.f, best.t, best.p), step = (m.t>>3) - (m.f>>3);
+  if (s.b[m.t] === "." && !inCheck(n) && (whiteToMove(s) ? step > 0 : step < 0)) return false;
+  return (sacrifice(s, n, m) && !sacrifice(s, b, best)) || (mateThreat(n) && !mateThreat(b)) || (fork(n, m.t) && !fork(b, best.t));
+}
+
 /* grade the move from position i to i+1; A holds the scored positions */
 const graded = new WeakMap();                      // by position, because the same move is asked about on every redraw
 export function grade(g, A, i){
@@ -119,7 +146,7 @@ function work(g, A, i){
   else if (loss <= .02 && after >= .5 && before < .97 && sacrifice(s, g.pos[i+1], m)) k = "brilliant";
   else if (isBest) k = a[1] && !retake && after >= .4 && before - own(a[1]) >= .15 ? "great" : "best";
   else if (loss > .1 && gift > .1 && after >= .4) k = "miss";
-  else if (loss > .02 && loss <= .1 && after >= .4 && before < .97 && sacrifice(s, g.pos[i+1], m)) k = "interesting";   // a gamble that holds up
+  else if (loss > .02 && loss <= .1 && !retake && tricky(s, m, best)) k = "tricky";
   else k = loss <= .02 ? "excellent" : loss <= .05 ? "good" : loss <= .1 ? "inaccuracy" : loss <= .2 ? "mistake" : "blunder";
   return {k, best, isBest, loss, acc:Math.max(0, Math.min(100, 103.1668 * Math.exp(-4.354 * loss) - 3.1669))};
 }
