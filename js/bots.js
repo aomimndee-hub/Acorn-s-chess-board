@@ -9,13 +9,13 @@ export const BOTS = {
   acorn:{name:"Acorn", elo:"100–300", bio:"Still learning how the pieces move", depth:1, slip:.45, heat:.16},
   fuyu:{name:"Fuyu", elo:"400–800", bio:"Takes what you leave hanging, but slips up", depth:3, slip:.14, heat:.07, steady:true, book:.6},
   xacorn:{name:"XAcorn", elo:"1200–2000", bio:"Sees tactics coming and rarely gives anything away", depth:7, slip:0, heat:.09, steady:true, eyes:5, book:1},
-  fih:{name:"BrilliantFih", elo:"Brilliant or nothing", bio:"Hunts for a brilliant sacrifice on every move", hunts:true}
+  fih:{name:"BrilliantFih", elo:"Brilliant or nothing", bio:"Hunts for a brilliant sacrifice on every move", hunts:true, give:.09, eager:.4, wide:14, replies:7}
 };
 export const seatFor = id => ({i:"bot:" + id, n:BOTS[id].name});
 export const botOf = seat => seat?.i.startsWith("bot:") ? BOTS[seat.i.slice(4)] || null : null;
 export const faceOf = seat => `map/bot-${seat.i.slice(4)}.webp`;
 
-/* the same dice for the same position, so two open copies of the app make the same move */
+/* the same dice for the same position, so two open copies of the app usually make the same move */
 function dice(text){
   let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   return () => { h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -56,39 +56,71 @@ async function strong(g, {depth, slip, heat, steady, eyes = 40, book = 0}, roll)
   return draw(liked, x => Math.exp((x.v - top) / stray), roll).m;
 }
 
-/* try every sound sacrifice and keep the best one that really would be rated brilliant */
-async function hunt(g, roll){
+/* try every sound sacrifice and play one that really would be rated brilliant. Otherwise set one up.
+   give: how much winning chance it may spend on the set-up. eager: what a likely brilliant move is worth to it */
+async function hunt(g, {give, eager, wide, replies}, roll){
   const i = g.pos.length - 1, s = g.pos[i], w = whiteToMove(s), all = allMoves(s), own = l => w ? chance(l) : 1 - chance(l);
+  const offersIn = z => allMoves(z).filter(m => sacrifice(z, mv(z, m.f, m.t, m.p), m));
+  const among = moves => " searchmoves " + moves.map(uci).join(" ");
   if (all.length === 1) return all[0];
   const scores = []; scores[i] = await scorePosition(g, i, true); if (i) scores[i-1] = await scorePosition(g, i-1, true);
-  const best = own(scores[i][0]), bold = all.filter(m => sacrifice(s, mv(s, m.f, m.t, m.p), m));
-  const rated = async m => { const n = after(g, m), A = [...scores]; A[i+1] = await scorePosition(n, i+1, true); return {m, g:grade(n, A, i), v:own(A[i+1][0]), draw:!!n.over?.draw}; };
-  if (bold.length && best >= .48) {
-    const near = (await search(fenOf(g, i), {go:"depth 9 searchmoves " + bold.map(uci).join(" "), count:bold.length})).filter(l => l && own(l) >= best - .06).slice(0, 8);
-    let hit = null;
-    for (const l of near) { const r = await rated(fromUci(l.uci)); if (r.g?.k === "brilliant" && (!hit || r.v > hit.v)) hit = r; }
-    if (hit) return hit.m;
+  const best = own(scores[i][0]);
+  /* the replies the opponent is likely to choose, each with its weight and the sacrifices it would allow */
+  async function outlook(n){
+    if (n.over) return [];
+    const lines = (await search(fenOf(n, i+1), {go:"depth 6", count:replies, fresh:false})).filter(Boolean), good = Math.min(...lines.map(own));
+    return Promise.all(lines.map(async l => {
+      const q = after(n, fromUci(l.uci)), x = {p:.03 + Math.exp((good - own(l)) / .12), f:fenOf(q, i+2), offers:q.over || inBook(q, i+1) ? [] : offersIn(q.pos.at(-1))};
+      x.ok = x.offers.length > 0 && await sound(x, 8);
+      return x;
+    }));
   }
-  /* nothing to give away: a sound move that should allow a sacrifice next time, without winning too clearly
-     (a won game has no brilliant moves), and out of the opening book early */
-  const lines = (await search(fenOf(g, i), {go:"depth 9", count:Math.min(10, all.length)})).filter(Boolean).map(l => ({m:fromUci(l.uci), v:worth(g, l), c:own(l)}));
-  const top = Math.max(...lines.map(x => x.v)), fine = lines.filter(x => x.v >= top - .045).slice(0, 8);
-  if (top > 1.08 || fine.length === 1) return lines.find(x => x.v === top).m;      // a quick mate is good enough
-  const taste = await Promise.all(fine.map(async x => {
-    const n = after(g, x.m); let chances = 0;
-    if (!n.over && x.c < .97) for (const reply of (await search(fenOf(n, i+1), {go:"depth 7", count:3})).slice(0, 3)) {
-      const q = after(n, fromUci(reply.uci)), z = q.pos.at(-1); if (q.over) continue;
-      const offers = allMoves(z).filter(m => sacrifice(z, mv(z, m.f, m.t, m.p), m)); if (!offers.length) continue;
-      const line = (await search(fenOf(q, i+2), {go:"depth 7 searchmoves " + offers.map(uci).join(" "), count:1}))[0];
-      if (line && own(line) >= own(reply) - .03 && own(line) >= .5 && own(line) < .97) chances++;
+  async function sound(x, depth){
+    const [bold] = await search(x.f, {go:"depth " + depth + among(x.offers), count:1, fresh:false});
+    if (!bold || own(bold) < .5) return false;
+    const [top] = await search(x.f, {go:"depth " + depth, count:1, fresh:false});
+    return own(top) < .97 && own(bold) >= own(top) - .02;
+  }
+  /* the chance that a brilliant move is there next turn */
+  const promise = list => list.reduce((a, x) => a + (x.ok ? x.p : 0), 0) / (list.reduce((a, x) => a + x.p, 0) || 1);
+  /* a won game has no brilliant moves left, so it would rather keep the other side in it */
+  const room = c => c > .9 ? (.9 - c) * 2 : c < .55 ? (c - .55) * 2 : 0;
+  async function choose(list){
+    const c = await Promise.all(list.map(async x => ({m:x.m, next:await outlook(x.n), rest:room(x.c) - (inBook(x.n, i) ? .02 : 0) + roll() * .004})));
+    const value = x => eager * promise(x.next) + x.rest;
+    for (let tries = 0;; tries++) {                // look deeper at the favourite, until one stays the favourite
+      const x = c.reduce((a, b) => value(b) > value(a) ? b : a);
+      if (x.sure || tries > 5) return x.m;
+      await Promise.all(x.next.filter(r => r.ok).map(async r => { r.ok = await sound(r, 11); }));
+      x.sure = true;
     }
-    return chances * .05 + (x.c > .95 ? -.03 : 0) + (inBook(n, i) ? -.03 : 0) + (x.v - top) + roll() * .004;
-  }));
-  return fine[taste.indexOf(Math.max(...taste))].m;
+  }
+  const bold = best >= .48 && best < .97 ? offersIn(s) : [];
+  if (bold.length) {
+    const near = (await search(fenOf(g, i), {go:"depth 9" + among(bold), count:bold.length})).filter(l => l && own(l) >= best - .08).slice(0, 10);
+    /* rated brilliant right away, and after the longer look a review takes */
+    const rate = async (list, quick) => {
+      const A = quick ? scores : []; if (!quick) { A[i] = await scorePosition(g, i); A[i-1] = scores[i-1]; }
+      return Promise.all(list.map(async x => { const B = [...A]; B[i+1] = await scorePosition(x.n, i+1, quick); return {...x, c:own(B[i+1][0]), r:grade(x.n, B, i)}; }));
+    };
+    const shiny = x => x.r?.k === "brilliant";
+    const hits = (await rate(near.map(l => { const m = fromUci(l.uci); return {m, n:after(g, m)}; }), true)).filter(shiny).sort((a, b) => a.r.loss - b.r.loss).slice(0, 4);
+    if (hits.length) {
+      const deep = await rate(hits, false), real = deep.filter(shiny);
+      if (real.length) return real.length === 1 ? real[0].m : choose(real);
+      const fair = deep.filter(x => x.r.loss <= .04 && x.c >= .45); if (fair.length) return fair[0].m;
+    }
+  }
+  const lines = (await search(fenOf(g, i), {go:"depth 9", count:Math.min(wide, all.length)})).filter(Boolean).map(l => { const m = fromUci(l.uci); return {m, n:after(g, m), v:worth(g, l), c:own(l)}; });
+  const top = lines.reduce((a, x) => x.v > a.v ? x : a);
+  /* too late for brilliance, or the game has gone on long enough: finish it. When far ahead it can afford to pass up some winnings */
+  const spend = (top.c > .9 ? .2 : give) + (top.v > 1 ? .1 : 0), left = lines.filter(x => x.c < .97 && x.v >= top.v - spend && x.c >= Math.min(.5, top.c - .02));
+  if (top.v > 1.08 || g.moves.length > 100 || !left.length) return top.m;
+  return choose(left);
 }
 export async function pickMove(g, bot, salt = ""){
   const roll = dice(g.m + bot.name + salt);
-  return bot.hunts ? hunt(g, roll) : strong(g, bot, roll);
+  return bot.hunts ? hunt(g, bot, roll) : strong(g, bot, roll);
 }
 
 /* Plays for the bots at the tables this app looks after.
