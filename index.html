@@ -149,7 +149,7 @@ button:focus-visible,.sq:focus-visible{outline:3px solid var(--leaf);outline-off
 .moves #co[hidden]{display:none}
 .moves #co[aria-pressed=true]{background:var(--gold);color:var(--ink);box-shadow:none}
 #st .rate{font-weight:700}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.dot{width:15px;height:15px;margin:-3px 3px -3px 0;vertical-align:-1px}
 button:disabled{opacity:.4;cursor:default}
 button:disabled:hover{background:var(--bark2);color:var(--gold-soft)}
 button:disabled:active{transform:none}
@@ -165,12 +165,22 @@ button:disabled:active{transform:none}
 #ev.flip i{bottom:auto;top:0}
 #arrow{position:absolute;inset:17px;z-index:6;pointer-events:none}
 #arrow path{fill:var(--leaf);fill-opacity:.85;stroke:var(--ink);stroke-width:.03}
-.badge{position:absolute;top:-6px;right:-6px;z-index:7;width:21px;height:21px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-  font-size:11.5px;font-weight:700;line-height:1;color:#fff;box-shadow:0 0 0 1.5px var(--ink);pointer-events:none}
-.g-brilliant{background:#12817a}.g-great{background:#3d6fa8}.g-best,.g-excellent{background:#4b7a2a}.g-good,.g-forced,.g-book{background:#6f6450}
-.g-inaccuracy{background:#946a00}.g-miss,.g-mistake{background:#b5520f}.g-blunder{background:#b3261e}
+.badge{position:absolute;top:-8px;right:-8px;z-index:7;width:24px;height:24px;pointer-events:none}
 .t-inaccuracy,.t-mistake,.t-miss,.t-blunder{color:#ffb79c}
 .t-brilliant,.t-great,.t-best{color:var(--leaf)}
+.t-interesting{color:#c9bcff}
+#sum{position:absolute;inset:0;z-index:14;border-radius:12px;background:rgba(30,18,8,.55);display:flex;align-items:center;justify-content:center}
+#sum[hidden]{display:none}
+#sum .box{width:min(330px,calc(100% - 12px));max-height:calc(100% - 12px);overflow:auto;background:var(--bark2);box-shadow:0 0 0 2px var(--gold),0 8px 0 1px #21160e;border-radius:14px;padding:10px 14px 12px;text-align:center}
+#sum table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+#sum th,#sum td{padding:1.5px 0;font-variant-numeric:tabular-nums}
+#sum thead th{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-bottom:5px}
+#sum thead b{display:block;font-size:18px;color:var(--gold-soft)}
+#sum col.mid{width:46%}
+#sum tbody th{font-weight:400;text-align:left;padding-left:18px}
+#sum tbody img{width:19px;height:19px;vertical-align:-4px;margin-right:7px}
+#sum .none{opacity:.45}
+#sum button{margin-top:9px;padding:8px 16px}
 
 @media (max-width:360px){button{font-size:11px;padding:8px 2px}.bar{gap:5px}}
 @media (max-width:420px){#end .kings img{height:64px}#end .box{font-size:20px;gap:8px;padding:10px 12px 14px}header{flex-wrap:wrap;row-gap:6px}#tabs{width:100%}#tabs button{flex:1}}
@@ -221,7 +231,7 @@ window.__OBR = sdk.default;
   <div id="bd" role="grid" aria-label="Chess board"></div>
   <svg id="arrow" viewBox="0 0 8 8" aria-hidden="true"></svg>
   <div id="ev" role="img" hidden><i></i></div>
-  <div id="end" role="status" hidden></div>
+  <div id="end" role="status" hidden></div><div id="sum" hidden></div>
 </div>
 <div class="side" id="bot"></div>
 <div class="moves">
@@ -235,7 +245,7 @@ window.__OBR = sdk.default;
   <button id="fl">Flip</button>
   <button id="sn" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="waves" d="M16 8.500a5 5 0 0 1 0 7M18.500 6a8.500 8.500 0 0 1 0 12"/><path class="mute" d="M16 9.500l5 5m0-5l-5 5"/></svg></button>
 </div>
-<div class="foot"><span id="sync"></span> <span id="ver">build 13</span></div>
+<div class="foot"><span id="sync"></span> <span id="ver">build 14</span></div>
 <div id="promo" hidden></div>
 
 <script type="module">
@@ -243,7 +253,7 @@ import {VAL, isW, enc, replay, legal, whiteToMove, inCheck, san, sqName} from ".
 import {TABLES, BOARD, COACH, coachOn, SIDE, BEGIN, NAME, key, other, blank, readTable, startOf, whoOf, overOf, resultOf} from "./js/table.js";
 import {boardsOf, placeBoard} from "./js/map.js";
 import {makeCoach} from "./js/coach.js";
-import {GRADE, scorePosition, grade, chance, score} from "./js/review.js";
+import {GRADE, LANES, scorePosition, grade, chance, score} from "./js/review.js";
 
 const HALO = "pieces/halo.webp";
 /* keep the bob in step when the board is redrawn */
@@ -251,7 +261,8 @@ const haloHTML = () => `<span class="halo"><img src="${HALO}" alt="" draggable="
 const IMG = {w:{}, b:{}};
 for (const c of "wb") for (const k of "kqrbnp") IMG[c][k] = `pieces/${c}${k}.webp`;
 /* hold decoded copies so redrawing the board never flickers */
-const PRELOAD = [HALO, ...Object.values(IMG.w), ...Object.values(IMG.b)].map(src => { const i = new Image(); i.src = src; return i; });
+const rateSrc = k => `map/rate-${k}.webp`;
+const PRELOAD = [HALO, ...Object.keys(GRADE).map(rateSrc), ...Object.values(IMG.w), ...Object.values(IMG.b)].map(src => { const i = new Image(); i.src = src; return i; });
 const pieceSrc = p => IMG[isW(p) ? "w" : "b"][p.toLowerCase()];
 const pieceInner = p => `<img src="${pieceSrc(p)}" alt="" draggable="false" decoding="sync">`;
 const pieceCls = p => (isW(p) ? "w" : "b") + " t-" + p.toLowerCase();
@@ -316,7 +327,9 @@ let md = {}, table = 1, mode = "connecting", me = {id:"", name:"", gm:false}, ob
 let T = blank(), G = replay("", BEGIN), S = G.pos[0];
 let view = null, R = null;                         // position being looked at (null = live), review in progress
 let coaching = false;                              // rating moves as they are played; the GM decides
-const coach = makeCoach(() => { if (!drag && !R) render(); });
+let due = 0;                                       // scores can come in fast: redraw once for a bunch of them
+const soon = () => { due ||= setTimeout(() => { due = 0; if (!drag) render(); }, 50); };
+const coach = makeCoach(() => { if (!R) soon(); });
 let syncText = "", sel = null, targets = [], flipped = false, drag = null, down = null, note = "";
 
 const read = n => readTable(md, n);
@@ -361,7 +374,7 @@ function render(anim){
       (showR ? `<span class="co r">${8-r}</span>` : "") + (showF ? `<span class="co f">${"abcdefgh"[f]}</span>` : "") +
       (p !== "." && isW(p) ? haloHTML() : "") +
       (p !== "." ? `<span class="p ${pieceCls(p)}">${pieceInner(p)}</span>` : "") +
-      (g && S.last[1] === i ? `<span class="badge g-${g.k}">${GRADE[g.k].icon}</span>` : "") + `</div>`;
+      (g && S.last[1] === i ? `<img class="badge g-${g.k}" src="${rateSrc(g.k)}" alt="${GRADE[g.k].name}" draggable="false">` : "") + `</div>`;
   }
   bd.innerHTML = h;
   if (focus !== undefined) sqEl(focus).focus({preventScroll:true});
@@ -449,7 +462,7 @@ function renderMoves(at, rate){
   ml.innerHTML = G.san.length ? G.san.map((m, i) => {
     const g = rate(i), n = i + off;
     return (n % 2 === 0 || i === 0 ? `<span class="no">${(n>>1)+1}${n % 2 ? "…" : "."}</span>` : "") +
-      `<button data-v="${i+1}"${at === i+1 ? ' aria-current="true"' : ""}>${g ? `<i class="dot g-${g.k}"></i>` : ""}${m}</button>`;
+      `<button data-v="${i+1}"${at === i+1 ? ' aria-current="true"' : ""}>${g ? `<img class="dot g-${g.k}" src="${rateSrc(g.k)}" alt="${GRADE[g.k].name}" title="${GRADE[g.k].name}">` : ""}${m}</button>`;
   }).join("") : `<span class="no">Moves will be listed here</span>`;
   const cur = ml.querySelector("[aria-current]");
   ml.scrollLeft = cur ? cur.offsetLeft - ml.clientWidth/2 + cur.offsetWidth/2 : 0;
@@ -458,7 +471,7 @@ function look(v){
   v = Math.max(0, Math.min(G.pos.length - 1, v));
   const was = view ?? G.pos.length - 1; if (v === was) return;
   view = v === G.pos.length - 1 && !R ? null : v;
-  sel = null; targets = []; po.hidden = true;
+  sel = null; targets = []; po.hidden = true; $("sum").hidden = true;
   if (over()) end.hidden = true;
   const step = v === was + 1 ? G.moves[was] : null, old = G.pos[was];
   render(step ? {...step, old} : null);
@@ -480,26 +493,41 @@ function accuracy(c){
 }
 async function startReview(){
   if (!canReview()) return;
-  const mine = R = {A:[], failed:false}, g = G;
+  const mine = R = {A:[], failed:false, done:false}, g = G;
   view = 0; sel = null; targets = []; end.hidden = true;
   render();
   try {
-    for (let i = 0; i < g.pos.length; i++) {
-      const line = await scorePosition(g, i);
-      if (R !== mine) return;
-      mine.A[i] = line;
-      if (!drag) render();
-    }
+    let next = 0;
+    await Promise.all(Array.from({length:LANES}, async () => {
+      while (next < g.pos.length && R === mine && !mine.failed) {
+        const i = next++, line = await scorePosition(g, i);
+        if (R !== mine) return;
+        mine.A[i] = line; soon();
+      }
+    }));
+    if (R !== mine) return;
+    mine.done = true; render();
+    if (view === 0) showSummary();
   } catch (e) { console.warn(e); if (R === mine) { mine.failed = true; render(); } }
 }
-function stopReview(){ R = null; view = null; render(); }
+/* how many of each kind both players made */
+function showSummary(){
+  const n = {w:{}, b:{}};
+  G.moves.forEach((_, i) => { const g = grade(G, R.A, i), c = G.pos[i].t; if (g) n[c][g.k] = (n[c][g.k] || 0) + 1; });
+  const head = c => `<th scope="col">${esc(who(c))}<b>${accuracy(c)?.toFixed(1) ?? "–"}%</b></th>`, cell = v => `<td${v ? "" : ' class="none"'}>${v || 0}</td>`;
+  $("sum").innerHTML = `<div class="box"><table><colgroup><col><col class="mid"><col></colgroup><thead><tr>${head("w")}<th scope="col">Accuracy</th>${head("b")}</tr></thead><tbody>` +
+    Object.entries(GRADE).map(([k, g]) => `<tr>${cell(n.w[k])}<th scope="row"><img src="${rateSrc(k)}" alt="">${g.name}</th>${cell(n.b[k])}</tr>`).join("") + `</tbody></table><button>Step through moves</button></div>`;
+  $("sum").hidden = false;
+}
+$("sum").onclick = e => { if (e.target.closest("button") || e.target === $("sum")) $("sum").hidden = true; };
+function stopReview(){ $("sum").hidden = true; R = null; view = null; render(); }
 function renderReview(g, at){
   const ev = $("ev"), ar = $("arrow"), a = R?.A[at]?.[0];
   ev.hidden = !R; ev.className = flipped ? "flip" : "";
   if (R) {
     if (a) { ev.firstChild.style.height = chance(a) * 100 + "%"; ev.setAttribute("aria-label", `Evaluation ${score(a)}`); }
-    const n = R.A.length;
-    sy.textContent = R.failed ? "The engine stopped. Close the review and try again" : n < G.pos.length ? `Reviewing position ${n+1} of ${G.pos.length}` : a ? `Evaluation ${score(a)}` : "";
+    const n = R.A.filter(Boolean).length;
+    sy.textContent = R.failed ? "The engine stopped. Close the review and try again" : n < G.pos.length ? `Reviewed ${n} of ${G.pos.length} positions` : a ? `Evaluation ${score(a)}` : "";
   } else sy.textContent = syncText;
   ar.innerHTML = "";
   if (g && !g.isBest && !["forced","book"].includes(g.k)) {
@@ -551,11 +579,13 @@ $("sn").onclick = () => {
 let onMap = [], scene = false, may = {put:false, take:false};
 function renderMap(){
   const here = onMap.some(i => i.metadata[BOARD].t === table), b = $("mp");
+  if (R) { b.hidden = !R.done; b.textContent = "Summary"; b.classList.remove("quiet"); return; }
   b.hidden = !(mode === "online" && scene && (here ? may.take : may.put));
   b.textContent = here ? "Take off map" : "Put on map";
   b.classList.toggle("quiet", here);
 }
 $("mp").onclick = async () => {
+  if (R) return showSummary();
   const ids = onMap.filter(i => i.metadata[BOARD].t === table).map(i => i.id);
   $("mp").disabled = true;
   try {
@@ -668,7 +698,7 @@ function show(nt, noSlide, quiet){                 // draw a new record of the t
   if (same && !quiet) return render();             // only the seats changed
   const step = !quiet && G.start === old.start && G.m.length === old.m.length + 3 && G.m.startsWith(old.m);
   if (!step) end.innerHTML = "";
-  R = null; view = null; sel = null; targets = []; po.hidden = true; note = "";
+  R = null; view = null; sel = null; targets = []; po.hidden = $("sum").hidden = true; note = "";
   render(step ? {...G.moves.at(-1), old:old.pos.at(-1), noSlide} : null);
   if (step) sfx(old.pos.at(-1), live(), !noSlide);
 }

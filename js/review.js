@@ -2,11 +2,12 @@
    winning chance it gave away (the same idea, and the same cut-offs, chess.com describes). */
 import {START, VAL, isW, whiteToMove, legal, mv, fen, sqIndex} from "./rules.js";
 
+/* in the order chess.com lists them; the pictures are map/rate-<key>.webp */
 export const GRADE = {
-  book:{icon:"≡", text:"is a book move"},
-  brilliant:{icon:"!!", text:"is brilliant"}, great:{icon:"!", text:"is a great move"}, best:{icon:"★", text:"is the best move"},
-  excellent:{icon:"✓", text:"is excellent"}, good:{icon:"✓", text:"is good"}, forced:{icon:"→", text:"is forced"},
-  inaccuracy:{icon:"?!", text:"is an inaccuracy"}, miss:{icon:"✕", text:"misses a chance"}, mistake:{icon:"?", text:"is a mistake"}, blunder:{icon:"??", text:"is a blunder"}
+  brilliant:{name:"Brilliant", text:"is brilliant"}, great:{name:"Great", text:"is a great move"}, best:{name:"Best", text:"is the best move"},
+  excellent:{name:"Excellent", text:"is excellent"}, good:{name:"Good", text:"is good"}, book:{name:"Book", text:"is a book move"}, forced:{name:"Forced", text:"is forced"},
+  interesting:{name:"Interesting", text:"is interesting"}, inaccuracy:{name:"Inaccuracy", text:"is an inaccuracy"}, mistake:{name:"Mistake", text:"is a mistake"},
+  miss:{name:"Miss", text:"misses a chance"}, blunder:{name:"Blunder", text:"is a blunder"}
 };
 
 /* main lines of common openings; moves that follow one are book moves */
@@ -21,39 +22,51 @@ d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O|d4 Nf6 c4 g6 Nc3 d5 cxd5 Nxd5|d4 Nf6 c4 e6 Nc
 c4 e5 Nc3 Nf6|c4 c5 Nc3 Nc6|c4 Nf6 Nc3 e6|c4 e6|Nf3 d5 g3 Nf6 Bg2|Nf3 d5 c4|Nf3 Nf6 c4 g6|b3 e5 Bb2|f4 d5 Nf3`.split(/[|\n]/).map(l => l + " ");
 const inBook = (g, i) => g.pos[0].b === START && g.pos[0].t === "w" && BOOK.some(l => l.startsWith(g.san.slice(0, i+1).join(" ") + " "));
 
-let worker = null, waiting = null;
-function engine(){
-  if (worker) return worker;
-  worker = new Worker("engine/stockfish.wasm.js");
-  worker.onmessage = e => waiting?.line(String(e.data));
-  worker.onerror = () => { const w = waiting; waiting = null; worker = null; w?.fail(new Error("engine failed")); };
-  worker.postMessage("uci");
-  worker.postMessage("setoption name MultiPV value 2");
-  worker.postMessage("setoption name Contempt value 0");
-  return worker;
+/* a few engines side by side, started when there is work for them */
+export const LANES = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) >> 1));
+const crew = [], jobs = [], cache = new Map(), pending = new Map();
+function hire(){
+  const w = new Worker("engine/stockfish.wasm.js"), e = {w, job:null, timer:0, rest:0};
+  w.onmessage = m => e.job && read(e, String(m.data));
+  w.onerror = () => quit(e, new Error("engine failed"));
+  for (const c of ["uci", "setoption name MultiPV value 2", "setoption name Contempt value 0"]) w.postMessage(c);
+  crew.push(e);
+  return e;
 }
-let queue = Promise.resolve();
-const cache = new Map();
+function quit(e, why){
+  clearTimeout(e.timer); clearTimeout(e.rest); e.w.terminate();
+  const k = crew.indexOf(e); if (k >= 0) crew.splice(k, 1);
+  const j = e.job; e.job = null; j?.fail(why);
+  pump();
+}
+function pump(){
+  while (jobs.length) {
+    const e = crew.find(c => !c.job) || (crew.length < LANES ? hire() : null); if (!e) return;
+    const j = e.job = jobs.shift();
+    clearTimeout(e.rest);
+    e.timer = setTimeout(() => quit(e, new Error("engine timeout")), 20000);
+    if (j.quick) e.w.postMessage("ucinewgame");    // forget earlier searches, so everyone gets the same result
+    e.w.postMessage("position fen " + j.f);
+    e.w.postMessage(j.quick ? "go depth 11" : "go depth 15 movetime 900");
+  }
+}
+function read(e, l){
+  const j = e.job, m = l.match(/ multipv (\d+) score (cp|mate) (-?\d+) (?!lowerbound|upperbound).*? pv (\S+)/);
+  if (m) j.lines[m[1]-1] = m[2] === "mate" ? {mate:j.sign * m[3], uci:m[4]} : {cp:j.sign * m[3], uci:m[4]};
+  if (!l.startsWith("bestmove")) return;
+  clearTimeout(e.timer); e.job = null; j.ok(j.lines);
+  if (crew.length > 1) e.rest = setTimeout(() => quit(e), 30000);   // spare engines give their memory back
+  pump();
+}
 /* score a position, always from white's side: [{cp, mate, uci}] with the best line first */
 export function analyse(f, quick){
   const id = (quick ? "quick " : "") + f;
   if (cache.has(id)) return Promise.resolve(cache.get(id));
-  const run = () => cache.has(id) ? cache.get(id) : new Promise((ok, fail) => {
-    const lines = [], sign = f.split(" ")[1] === "w" ? 1 : -1, w = engine();
-    const timer = setTimeout(() => { waiting = null; worker?.terminate(); worker = null; fail(new Error("engine timeout")); }, 20000);
-    waiting = {
-      fail:e => { clearTimeout(timer); fail(e); },
-      line:l => {
-        const m = l.match(/ multipv (\d+) score (cp|mate) (-?\d+) (?!lowerbound|upperbound).*? pv (\S+)/);
-        if (m) lines[m[1]-1] = m[2] === "mate" ? {mate:sign * m[3], uci:m[4]} : {cp:sign * m[3], uci:m[4]};
-        if (l.startsWith("bestmove")) { clearTimeout(timer); waiting = null; cache.set(id, lines); ok(lines); }
-      }
-    };
-    if (quick) w.postMessage("ucinewgame");        // forget earlier searches, so everyone gets the same result
-    w.postMessage("position fen " + f);
-    w.postMessage(quick ? "go depth 11" : "go depth 15 movetime 900");
-  });
-  return queue = queue.then(run, run);
+  if (!pending.has(id)) pending.set(id, new Promise((ok, fail) => {
+    jobs[quick ? "unshift" : "push"]({f, quick, ok, fail, lines:[], sign:f.split(" ")[1] === "w" ? 1 : -1});
+    pump();
+  }).then(lines => { cache.set(id, lines); return lines; }).finally(() => pending.delete(id)));
+  return pending.get(id);
 }
 
 /* white's winning chance, 0 to 1. This engine scores a pawn at about 1.6 times today's scale, hence PAWN */
@@ -83,8 +96,16 @@ function sacrifice(s, n, {f, t}){
 const options = s => { let n = 0; for (let i = 0; i < 64; i++) if (s.b[i] !== "." && isW(s.b[i]) === whiteToMove(s)) n += legal(s, i).length; return n; };
 
 /* grade the move from position i to i+1; A holds the scored positions */
+const graded = new WeakMap();                      // by position, because the same move is asked about on every redraw
 export function grade(g, A, i){
-  const a = A[i], z = A[i+1]; if (!a?.[0] || !z?.[0]) return null;
+  const a = A[i], z = A[i+1], p = A[i-1]; if (!a?.[0] || !z?.[0]) return null;
+  const was = graded.get(g.pos[i+1]);
+  if (was && was.a === a && was.z === z && was.p === p) return was.v;
+  const v = work(g, A, i); graded.set(g.pos[i+1], {a, z, p, v});
+  return v;
+}
+function work(g, A, i){
+  const a = A[i], z = A[i+1];
   const s = g.pos[i], m = g.moves[i], own = x => whiteToMove(s) ? chance(x) : 1 - chance(x);
   const u = a[0].uci, best = {f:sqIndex(u), t:sqIndex(u.slice(2)), p:u[4] || ""};
   const isBest = best.f === m.f && best.t === m.t && (best.p || "q") === (m.p || "q");
@@ -98,6 +119,7 @@ export function grade(g, A, i){
   else if (loss <= .02 && after >= .5 && before < .97 && sacrifice(s, g.pos[i+1], m)) k = "brilliant";
   else if (isBest) k = a[1] && !retake && after >= .4 && before - own(a[1]) >= .15 ? "great" : "best";
   else if (loss > .1 && gift > .1 && after >= .4) k = "miss";
+  else if (loss > .02 && loss <= .1 && after >= .4 && before < .97 && sacrifice(s, g.pos[i+1], m)) k = "interesting";   // a gamble that holds up
   else k = loss <= .02 ? "excellent" : loss <= .05 ? "good" : loss <= .1 ? "inaccuracy" : loss <= .2 ? "mistake" : "blunder";
   return {k, best, isBest, loss, acc:Math.max(0, Math.min(100, 103.1668 * Math.exp(-4.354 * loss) - 3.1669))};
 }
