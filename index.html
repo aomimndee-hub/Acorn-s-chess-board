@@ -29,6 +29,8 @@ h1{flex:1;white-space:nowrap;font:700 21px/1.05 Almendra,Georgia,serif;color:var
 .side.on{background:var(--bark2);color:var(--gold-soft);box-shadow:inset 3px 0 0 var(--leaf)}
 .face{width:28px;height:28px;border-radius:50%;background:var(--moss);overflow:hidden;flex:none;margin-left:3px}
 .face img{display:block;width:34px;margin:0 0 0 -3px}
+.face.pic{background:none}
+.face.pic img{width:100%;margin:0}
 .took{flex:1;min-width:0;display:flex;justify-content:flex-end;gap:5px}
 .grp{display:flex}
 .grp img{display:block;height:23px}
@@ -169,6 +171,19 @@ button:disabled:active{transform:none}
 .t-inaccuracy,.t-mistake,.t-miss,.t-blunder{color:#ffb79c}
 .t-brilliant,.t-great,.t-best{color:var(--leaf)}
 .t-tricky{color:#c9bcff}
+#pick{position:absolute;inset:0;z-index:16;border-radius:12px;background:rgba(30,18,8,.55);display:flex;align-items:center;justify-content:center}
+#pick[hidden]{display:none}
+#pick .box{width:min(350px,calc(100% - 12px));max-height:calc(100% - 12px);overflow:auto;background:var(--bark2);box-shadow:0 0 0 2px var(--gold),0 8px 0 1px #21160e;border-radius:14px;padding:10px 12px 12px;text-align:center}
+#pick .ttl{font:700 20px Almendra,serif;color:var(--gold-soft);margin-bottom:7px}
+#pick button[data-id]{white-space:normal;display:flex;align-items:center;gap:11px;width:100%;margin-bottom:6px;padding:6px 10px 6px 7px;text-align:left}
+#pick button img{width:54px;height:54px;flex:none}
+#pick button span{min-width:0;font-weight:400}
+#pick button b{font-size:15px}
+#pick button small{margin-left:7px;font-size:12px;color:var(--leaf)}
+#pick button:hover small{color:inherit}
+#pick button i{display:block;font-style:normal;font-size:12px;line-height:1.3;opacity:.85}
+#pick .cx{padding:7px 16px}
+@media (max-width:400px){#pick .box{padding:6px 9px 8px}#pick .ttl{font-size:17px;margin-bottom:4px}#pick button[data-id]{padding:3px 8px 3px 5px;margin-bottom:4px;gap:8px}#pick button img{width:38px;height:38px}#pick button b{font-size:14px}#pick button i{font-size:11px;line-height:1.2}#pick .cx{padding:4px 14px}}
 #sum{position:absolute;inset:0;z-index:14;border-radius:12px;background:rgba(30,18,8,.55);display:flex;align-items:center;justify-content:center}
 #sum[hidden]{display:none}
 #sum .box{width:min(330px,calc(100% - 12px));max-height:calc(100% - 12px);overflow:auto;background:var(--bark2);box-shadow:0 0 0 2px var(--gold),0 8px 0 1px #21160e;border-radius:14px;padding:10px 14px 12px;text-align:center}
@@ -231,7 +246,7 @@ window.__OBR = sdk.default;
   <div id="bd" role="grid" aria-label="Chess board"></div>
   <svg id="arrow" viewBox="0 0 8 8" aria-hidden="true"></svg>
   <div id="ev" role="img" hidden><i></i></div>
-  <div id="end" role="status" hidden></div><div id="sum" hidden></div>
+  <div id="end" role="status" hidden></div><div id="sum" hidden></div><div id="pick" hidden></div>
 </div>
 <div class="side" id="bot"></div>
 <div class="moves">
@@ -245,12 +260,13 @@ window.__OBR = sdk.default;
   <button id="fl">Flip</button>
   <button id="sn" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="waves" d="M16 8.500a5 5 0 0 1 0 7M18.500 6a8.500 8.500 0 0 1 0 12"/><path class="mute" d="M16 9.500l5 5m0-5l-5 5"/></svg></button>
 </div>
-<div class="foot"><span id="sync"></span> <span id="ver">build 15</span></div>
+<div class="foot"><span id="sync"></span> <span id="ver">build 16</span></div>
 <div id="promo" hidden></div>
 
 <script type="module">
 import {VAL, isW, enc, replay, legal, whiteToMove, inCheck, san, sqName} from "./js/rules.js";
 import {TABLES, BOARD, COACH, coachOn, SIDE, BEGIN, NAME, key, other, blank, readTable, startOf, whoOf, overOf, resultOf} from "./js/table.js";
+import {BOTS, botOf, faceOf, seatFor, makeBots} from "./js/bots.js";
 import {boardsOf, placeBoard} from "./js/map.js";
 import {makeCoach} from "./js/coach.js";
 import {GRADE, LANES, scorePosition, grade, chance, score} from "./js/review.js";
@@ -262,7 +278,7 @@ const IMG = {w:{}, b:{}};
 for (const c of "wb") for (const k of "kqrbnp") IMG[c][k] = `pieces/${c}${k}.webp`;
 /* hold decoded copies so redrawing the board never flickers */
 const rateSrc = k => `map/rate-${k}.webp`;
-const PRELOAD = [HALO, ...Object.keys(GRADE).map(rateSrc), ...Object.values(IMG.w), ...Object.values(IMG.b)].map(src => { const i = new Image(); i.src = src; return i; });
+const PRELOAD = [HALO, ...Object.keys(BOTS).map(id => faceOf(seatFor(id))), ...Object.keys(GRADE).map(rateSrc), ...Object.values(IMG.w), ...Object.values(IMG.b)].map(src => { const i = new Image(); i.src = src; return i; });
 const pieceSrc = p => IMG[isW(p) ? "w" : "b"][p.toLowerCase()];
 const pieceInner = p => `<img src="${pieceSrc(p)}" alt="" draggable="false" decoding="sync">`;
 const pieceCls = p => (isW(p) ? "w" : "b") + " t-" + p.toLowerCase();
@@ -334,13 +350,17 @@ let syncText = "", sel = null, targets = [], flipped = false, drag = null, down 
 
 const read = n => readTable(md, n);
 const live = () => G.pos.at(-1);
-const holds = c => mode === "offline" || (mode === "online" && T[c]?.i === me.id);
+const holds = c => (mode === "offline" && !botOf(T[c])) || (mode === "online" && T[c]?.i === me.id);
 const solo = () => holds("w") && holds("b");
 const over = () => overOf(T, G);
 const who = c => whoOf(T, c);
 const canMove = () => view === null && !R && !over() && holds(live().t);
 const canReset = () => mode !== "connecting" && (holds("w") || holds("b") || me.gm || (!T.w && !T.b));
-const canUndo = () => !R && G.moves.length > 0 && (solo() || (!over() && holds(other(live().t))));
+const botGame = () => ["w","b"].some(c => botOf(T[c]) && holds(other(c)));     // you against a bot
+const canUndo = () => !R && G.moves.length > (botGame() && holds(live().t) ? 1 : 0) && (solo() || (!over() && (botGame() || holds(other(live().t)))));
+/* someone at the table or the GM can bring in a bot, and so can anyone when nobody has sat down yet */
+const canBot = c => mode !== "connecting" && !T[c] && !botOf(T[other(c)]) && (mode === "offline" || !T[other(c)] || holds(other(c)) || me.gm);
+const canFree = c => T[c] && (T[c].i === me.id || me.gm || (botOf(T[c]) && (mode === "offline" || !T[other(c)] || holds(other(c)))));
 const canReview = () => G.moves.length > 0 && (over() || solo());
 const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const result = () => resultOf(T, G);
@@ -401,7 +421,7 @@ function renderStatus(g, at){
   else if (view !== null) st.textContent = `Looking back, ${G.pos.length-1-view} ${G.pos.length-1-view === 1 ? "move" : "moves"} ago`;
   else if (over()) { st.textContent = result(); st.className = "alert"; }
   else {
-    st.textContent = (holds(c) && !solo() ? "Your turn" : mode === "online" && !T[c] ? `Waiting for someone to play ${SIDE[c]}` : `${who(c)} to move`) + (chk ? ". Check!" : "");
+    st.textContent = (holds(c) && !solo() ? "Your turn" : mode === "online" && !T[c] ? `Waiting for someone to play ${SIDE[c]}` : botOf(T[c]) ? `${who(c)} is thinking…` : `${who(c)} to move`) + (chk ? ". Check!" : "");
     if (chk) st.className = "alert";
   }
   if (g && !R && !note && !over()) {
@@ -438,22 +458,38 @@ const material = white => [...S.b].reduce((a, c) => a + (c !== "." && isW(c) ===
 function renderSides(){
   for (const [id, white] of [["top", flipped], ["bot", !flipped]]) {
     const el = $(id), c = white ? "w" : "b", got = lost(!white), lead = material(white) - material(!white), acc = R ? accuracy(c) : null;
-    const seat = mode !== "online" ? "" : !T[c] ? `<button class="seat" data-sit="${c}">Sit here</button>`
+    const bot = botOf(T[c]), add = canBot(c) ? `<button class="seat quiet" data-bot="${c}">Add bot</button>` : "";
+    const seat = bot ? (canFree(c) ? `<button class="seat quiet" data-free="${c}">Remove</button>` : "") : mode !== "online" ? add : !T[c] ? add + `<button class="seat" data-sit="${c}">Sit here</button>`
       : T[c].i === me.id ? `<button class="seat quiet" data-free="${c}">Leave</button>`
       : me.gm ? `<button class="seat quiet" data-free="${c}">Free seat</button>` : "";
     el.className = "side" + (S.t === c && !over() && !R ? " on" : "") + (mode === "online" && !T[c] ? " empty" : "");
-    el.innerHTML = `<span class="face"><img src="${pieceSrc(white ? "K" : "k")}" alt=""></span><b>${esc(who(c))}</b>` + (T[c] ? `<small>${SIDE[c]}</small>` : "") +
+    el.innerHTML = `<span class="face${bot ? " pic" : ""}"><img src="${bot ? faceOf(T[c]) : pieceSrc(white ? "K" : "k")}" alt=""></span><b>${esc(who(c))}</b>` + (bot ? `<small>Bot, ${bot.elo}</small>` : T[c] ? `<small>${SIDE[c]}</small>` : "") +
       `<span class="took">` + [..."qrbnp"].map(k => got[k] ? `<span class="grp" role="img" aria-label="${got[k]} ${NAME[k]} captured">` +
         `<img src="${pieceSrc(white ? k : k.toUpperCase())}" alt="">`.repeat(got[k]) + `</span>` : "").join("") + `</span>` +
       (acc !== null ? `<span class="lead">${acc.toFixed(1)}% accurate</span>` : lead > 0 ? `<span class="lead" aria-label="${lead} points ahead">+${lead}</span>` : "") + (R ? "" : seat);
   }
 }
 for (const id of ["top","bot"]) $(id).onclick = e => {
-  const b = e.target.closest("button"); if (!b || mode !== "online") return;
-  const {sit, free} = b.dataset;
+  const b = e.target.closest("button"); if (!b) return;
+  const {sit, free, bot} = b.dataset;
+  if (bot) return askBot(bot);
   if (sit && !T[sit]) { write({...T, [sit]:{i:me.id, n:me.name}}); orient(); render(); }
-  else if (free && T[free] && (T[free].i === me.id || me.gm)) write({...T, [free]:null});
+  else if (free && canFree(free)) write({...T, [free]:null});
 };
+function askBot(c){
+  const el = $("pick");
+  el.innerHTML = `<div class="box"><div class="ttl">Play against</div>` + Object.entries(BOTS).map(([id, b]) =>
+    `<button data-id="${id}"><img src="${faceOf(seatFor(id))}" alt=""><span><b>${b.name}</b><small>${b.elo}</small><i>${b.bio}</i></span></button>`).join("") + `<button class="cx">Cancel</button></div>`;
+  el.hidden = false; el.querySelector("button").focus();
+  el.onclick = e => {
+    const b = e.target.closest("button"); if (!b && e.target !== el) return;
+    el.hidden = true;
+    if (!b?.dataset.id || !canBot(c)) return;
+    const o = other(c);
+    write({...T, [c]:seatFor(b.dataset.id), ...(mode === "online" && !T[o] ? {[o]:{i:me.id, n:me.name}} : {})});
+    orient(); render();
+  };
+}
 
 /* ---------- move list ---------- */
 function renderMoves(at, rate){
@@ -558,7 +594,7 @@ $("nw").onclick = () => {
   if (playing && !solo() && (holds("w") || holds("b"))) write({...T, x:holds("w") ? "w" : "b"});
   else newGame();
 };
-$("un").onclick = () => { if (canUndo()) write({...T, m:T.x ? G.m : G.m.slice(0, -3), x:null}, true); };
+$("un").onclick = () => { if (canUndo()) write({...T, m:T.x ? G.m : G.m.slice(0, botGame() && holds(live().t) ? -6 : -3), x:null}, true); };
 $("rv").onclick = () => R ? stopReview() : startReview();
 $("co").onclick = () => {
   const on = !coaching;
@@ -698,7 +734,7 @@ function show(nt, noSlide, quiet){                 // draw a new record of the t
   if (same && !quiet) return render();             // only the seats changed
   const step = !quiet && G.start === old.start && G.m.length === old.m.length + 3 && G.m.startsWith(old.m);
   if (!step) end.innerHTML = "";
-  R = null; view = null; sel = null; targets = []; po.hidden = $("sum").hidden = true; note = "";
+  R = null; view = null; sel = null; targets = []; po.hidden = $("sum").hidden = $("pick").hidden = true; note = "";
   render(step ? {...G.moves.at(-1), old:old.pos.at(-1), noSlide} : null);
   if (step) sfx(old.pos.at(-1), live(), !noSlide);
 }
@@ -706,13 +742,15 @@ function write(nt, noSlide){
   nt.r = T.r + 1;
   md = {...md, [key(table)]:nt};
   show(read(table), noSlide);
-  if (!obr) return;
+  if (!obr) return localBots();
   writing++;
   obr.room.setMetadata({[key(table)]:nt}).catch(() => {
     obr.room.getMetadata().then(m => { md = m; show(read(table)); say("That didn't reach the room. Try again"); }).catch(() => {});
   }).finally(() => { writing--; });
 }
-function orient(){ flipped = mode === "online" && holds("b") && !holds("w"); }
+/* without a room there is no background page, so the bots play from here */
+const localBots = makeBots({tables:1, read, write:(n, t) => write(t), mine:() => true});
+function orient(){ flipped = holds("b") && !holds("w"); }
 function goTable(n){
   table = n; end.innerHTML = "";
   try { localStorage.setItem("acornTable:" + obr?.room.id, n); } catch {}

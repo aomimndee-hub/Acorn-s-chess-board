@@ -20,7 +20,7 @@ e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5|e4 c6 d4 d5 e5 Bf5|e4 c6 d4 d5 exd5 cxd5|e4 d5 exd
 d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O|d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5|d4 d5 c4 e6 Nf3 Nf6|d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4|d4 d5 c4 c6 Nf3 Nf6 Nc3 e6|d4 d5 c4 dxc4 Nf3 Nf6 e3 e6|d4 d5 Bf4 Nf6 e3 c5|d4 d5 Nf3 Nf6 c4 e6|d4 d5 Nf3 Nf6 Bf4
 d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O|d4 Nf6 c4 g6 Nc3 d5 cxd5 Nxd5|d4 Nf6 c4 e6 Nc3 Bb4 e3 O-O|d4 Nf6 c4 e6 Nf3 b6 g3|d4 Nf6 c4 e6 g3 d5|d4 Nf6 c4 c5 d5 e6|d4 Nf6 Bf4|d4 Nf6 Nf3 g6|d4 f5 g3 Nf6
 c4 e5 Nc3 Nf6|c4 c5 Nc3 Nc6|c4 Nf6 Nc3 e6|c4 e6|Nf3 d5 g3 Nf6 Bg2|Nf3 d5 c4|Nf3 Nf6 c4 g6|b3 e5 Bb2|f4 d5 Nf3`.split(/[|\n]/).map(l => l + " ");
-const inBook = (g, i) => g.pos[0].b === START && g.pos[0].t === "w" && BOOK.some(l => l.startsWith(g.san.slice(0, i+1).join(" ") + " "));
+export const inBook = (g, i) => g.pos[0].b === START && g.pos[0].t === "w" && BOOK.some(l => l.startsWith(g.san.slice(0, i+1).join(" ") + " "));
 
 /* a few engines side by side, started when there is work for them */
 export const LANES = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) >> 1));
@@ -29,7 +29,7 @@ function hire(){
   const w = new Worker("engine/stockfish.wasm.js"), e = {w, job:null, timer:0, rest:0};
   w.onmessage = m => e.job && read(e, String(m.data));
   w.onerror = () => quit(e, new Error("engine failed"));
-  for (const c of ["uci", "setoption name MultiPV value 2", "setoption name Contempt value 0"]) w.postMessage(c);
+  for (const c of ["uci", "setoption name Contempt value 0"]) w.postMessage(c);
   crew.push(e);
   return e;
 }
@@ -45,9 +45,10 @@ function pump(){
     const j = e.job = jobs.shift();
     clearTimeout(e.rest);
     e.timer = setTimeout(() => quit(e, new Error("engine timeout")), 20000);
-    if (j.quick) e.w.postMessage("ucinewgame");    // forget earlier searches, so everyone gets the same result
+    e.w.postMessage("setoption name MultiPV value " + j.count);
+    if (j.fresh) e.w.postMessage("ucinewgame");    // forget earlier searches, so everyone gets the same result
     e.w.postMessage("position fen " + j.f);
-    e.w.postMessage(j.quick ? "go depth 11" : "go depth 15 movetime 900");
+    e.w.postMessage("go " + j.go);
   }
 }
 function read(e, l){
@@ -58,16 +59,19 @@ function read(e, l){
   if (crew.length > 1) e.rest = setTimeout(() => quit(e), 30000);   // spare engines give their memory back
   pump();
 }
-/* score a position, always from white's side: [{cp, mate, uci}] with the best line first */
-export function analyse(f, quick){
-  const id = (quick ? "quick " : "") + f;
+/* search a position. Scores are always from white's side: [{cp, mate, uci}] with the best line first */
+export function search(f, {go, count = 2, fresh = true, soon = true}){
+  const id = [f, go, count].join("|");
   if (cache.has(id)) return Promise.resolve(cache.get(id));
   if (!pending.has(id)) pending.set(id, new Promise((ok, fail) => {
-    jobs[quick ? "unshift" : "push"]({f, quick, ok, fail, lines:[], sign:f.split(" ")[1] === "w" ? 1 : -1});
+    jobs[soon ? "unshift" : "push"]({f, go, count, fresh, ok, fail, lines:[], sign:f.split(" ")[1] === "w" ? 1 : -1});
     pump();
   }).then(lines => { cache.set(id, lines); return lines; }).finally(() => pending.delete(id)));
   return pending.get(id);
 }
+const analyse = (f, quick) => search(f, quick ? {go:"depth 11"} : {go:"depth 15 movetime 900", fresh:false, soon:false});
+/* a position of a game the way engines want it */
+export const fenOf = (g, i) => fen(g.pos[i], g.half[i], 1 + (i + (g.pos[0].t === "b" ? 1 : 0) >> 1));
 
 /* white's winning chance, 0 to 1. This engine scores a pawn at about 1.6 times today's scale, hence PAWN */
 const PAWN = 160;
@@ -76,12 +80,11 @@ export const score = l => l.mate !== undefined ? (l.text || (l.mate < 0 ? "-M" :
 
 export function scorePosition(g, i, quick){
   if (i === g.pos.length - 1 && g.over) return Promise.resolve([g.over.mate ? {mate:g.over.win === "w" ? 1 : -1, text:"Mate"} : {cp:0}]);
-  const black = g.pos[0].t === "b" ? 1 : 0;
-  return analyse(fen(g.pos[i], g.half[i], 1 + (i + black >> 1)), quick);
+  return analyse(fenOf(g, i), quick);
 }
 
 /* does the move leave a piece that can be won for good? */
-function sacrifice(s, n, {f, t}){
+export function sacrifice(s, n, {f, t}){
   const p = s.b[f].toLowerCase(); if (p === "p" || p === "k") return false;
   const won = s.b[t] === "." ? 0 : VAL[s.b[t].toLowerCase()];
   for (let i = 0; i < 64; i++) {
