@@ -11,8 +11,9 @@ window.__SDK = sdk;
 <body>
 <script type="module">
 import {runMap} from "./js/map.js";
+import {runBots} from "./js/bots.js";
 const sdk = window.__SDK || await import("https://esm.sh/@owlbear-rodeo/sdk@3.0.0");
-if (sdk.default.isAvailable) runMap(sdk);
+if (sdk.default.isAvailable) { runMap(sdk); runBots(sdk); }
 </script>
 </body>
 </html>

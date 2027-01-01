@@ -29,6 +29,8 @@ h1{flex:1;white-space:nowrap;font:700 21px/1.05 Almendra,Georgia,serif;color:var
 .side.on{background:var(--bark2);color:var(--gold-soft);box-shadow:inset 3px 0 0 var(--leaf)}
 .face{width:28px;height:28px;border-radius:50%;background:var(--moss);overflow:hidden;flex:none;margin-left:3px}
 .face img{display:block;width:34px;margin:0 0 0 -3px}
+.face.pic{background:none}
+.face.pic img{width:100%;margin:0}
 .took{flex:1;min-width:0;display:flex;justify-content:flex-end;gap:5px}
 .grp{display:flex}
 .grp img{display:block;height:23px}
@@ -149,7 +151,7 @@ button:focus-visible,.sq:focus-visible{outline:3px solid var(--leaf);outline-off
 .moves #co[hidden]{display:none}
 .moves #co[aria-pressed=true]{background:var(--gold);color:var(--ink);box-shadow:none}
 #st .rate{font-weight:700}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.dot{width:15px;height:15px;margin:-3px 3px -3px 0;vertical-align:-1px}
 button:disabled{opacity:.4;cursor:default}
 button:disabled:hover{background:var(--bark2);color:var(--gold-soft)}
 button:disabled:active{transform:none}
@@ -165,12 +167,35 @@ button:disabled:active{transform:none}
 #ev.flip i{bottom:auto;top:0}
 #arrow{position:absolute;inset:17px;z-index:6;pointer-events:none}
 #arrow path{fill:var(--leaf);fill-opacity:.85;stroke:var(--ink);stroke-width:.03}
-.badge{position:absolute;top:-6px;right:-6px;z-index:7;width:21px;height:21px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-  font-size:11.5px;font-weight:700;line-height:1;color:#fff;box-shadow:0 0 0 1.5px var(--ink);pointer-events:none}
-.g-brilliant{background:#12817a}.g-great{background:#3d6fa8}.g-best,.g-excellent{background:#4b7a2a}.g-good,.g-forced,.g-book{background:#6f6450}
-.g-inaccuracy{background:#946a00}.g-miss,.g-mistake{background:#b5520f}.g-blunder{background:#b3261e}
+.badge{position:absolute;top:-8px;right:-8px;z-index:7;width:24px;height:24px;pointer-events:none}
 .t-inaccuracy,.t-mistake,.t-miss,.t-blunder{color:#ffb79c}
 .t-brilliant,.t-great,.t-best{color:var(--leaf)}
+.t-tricky{color:#c9bcff}
+#pick{position:absolute;inset:0;z-index:16;border-radius:12px;background:rgba(30,18,8,.55);display:flex;align-items:center;justify-content:center}
+#pick[hidden]{display:none}
+#pick .box{width:min(350px,calc(100% - 12px));max-height:calc(100% - 12px);overflow:auto;background:var(--bark2);box-shadow:0 0 0 2px var(--gold),0 8px 0 1px #21160e;border-radius:14px;padding:10px 12px 12px;text-align:center}
+#pick .ttl{font:700 20px Almendra,serif;color:var(--gold-soft);margin-bottom:7px}
+#pick button[data-id]{white-space:normal;display:flex;align-items:center;gap:11px;width:100%;margin-bottom:6px;padding:6px 10px 6px 7px;text-align:left}
+#pick button img{width:54px;height:54px;flex:none}
+#pick button span{min-width:0;font-weight:400}
+#pick button b{font-size:15px}
+#pick button small{margin-left:7px;font-size:12px;color:var(--leaf)}
+#pick button:hover small{color:inherit}
+#pick button i{display:block;font-style:normal;font-size:12px;line-height:1.3;opacity:.85}
+#pick .cx{padding:7px 16px}
+@media (max-width:400px){#pick .box{padding:6px 9px 8px}#pick .ttl{font-size:17px;margin-bottom:4px}#pick button[data-id]{padding:3px 8px 3px 5px;margin-bottom:4px;gap:8px}#pick button img{width:38px;height:38px}#pick button b{font-size:14px}#pick button i{font-size:11px;line-height:1.2}#pick .cx{padding:4px 14px}}
+#sum{position:absolute;inset:0;z-index:14;border-radius:12px;background:rgba(30,18,8,.55);display:flex;align-items:center;justify-content:center}
+#sum[hidden]{display:none}
+#sum .box{width:min(330px,calc(100% - 12px));max-height:calc(100% - 12px);overflow:auto;background:var(--bark2);box-shadow:0 0 0 2px var(--gold),0 8px 0 1px #21160e;border-radius:14px;padding:10px 14px 12px;text-align:center}
+#sum table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+#sum th,#sum td{padding:1.5px 0;font-variant-numeric:tabular-nums}
+#sum thead th{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-bottom:5px}
+#sum thead b{display:block;font-size:18px;color:var(--gold-soft)}
+#sum col.mid{width:46%}
+#sum tbody th{font-weight:400;text-align:left;padding-left:18px}
+#sum tbody img{width:19px;height:19px;vertical-align:-4px;margin-right:7px}
+#sum .none{opacity:.45}
+#sum button{margin-top:9px;padding:8px 16px}
 
 @media (max-width:360px){button{font-size:11px;padding:8px 2px}.bar{gap:5px}}
 @media (max-width:420px){#end .kings img{height:64px}#end .box{font-size:20px;gap:8px;padding:10px 12px 14px}header{flex-wrap:wrap;row-gap:6px}#tabs{width:100%}#tabs button{flex:1}}
@@ -221,7 +246,7 @@ window.__OBR = sdk.default;
   <div id="bd" role="grid" aria-label="Chess board"></div>
   <svg id="arrow" viewBox="0 0 8 8" aria-hidden="true"></svg>
   <div id="ev" role="img" hidden><i></i></div>
-  <div id="end" role="status" hidden></div>
+  <div id="end" role="status" hidden></div><div id="sum" hidden></div><div id="pick" hidden></div>
 </div>
 <div class="side" id="bot"></div>
 <div class="moves">
@@ -235,15 +260,16 @@ window.__OBR = sdk.default;
   <button id="fl">Flip</button>
   <button id="sn" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="waves" d="M16 8.500a5 5 0 0 1 0 7M18.500 6a8.500 8.500 0 0 1 0 12"/><path class="mute" d="M16 9.500l5 5m0-5l-5 5"/></svg></button>
 </div>
-<div class="foot"><span id="sync"></span> <span id="ver">build 13</span></div>
+<div class="foot"><span id="sync"></span> <span id="ver">build 16</span></div>
 <div id="promo" hidden></div>
 
 <script type="module">
 import {VAL, isW, enc, replay, legal, whiteToMove, inCheck, san, sqName} from "./js/rules.js";
 import {TABLES, BOARD, COACH, coachOn, SIDE, BEGIN, NAME, key, other, blank, readTable, startOf, whoOf, overOf, resultOf} from "./js/table.js";
+import {BOTS, botOf, faceOf, seatFor, makeBots} from "./js/bots.js";
 import {boardsOf, placeBoard} from "./js/map.js";
 import {makeCoach} from "./js/coach.js";
-import {GRADE, scorePosition, grade, chance, score} from "./js/review.js";
+import {GRADE, LANES, scorePosition, grade, chance, score} from "./js/review.js";
 
 const HALO = "pieces/halo.webp";
 /* keep the bob in step when the board is redrawn */
@@ -251,7 +277,8 @@ const haloHTML = () => `<span class="halo"><img src="${HALO}" alt="" draggable="
 const IMG = {w:{}, b:{}};
 for (const c of "wb") for (const k of "kqrbnp") IMG[c][k] = `pieces/${c}${k}.webp`;
 /* hold decoded copies so redrawing the board never flickers */
-const PRELOAD = [HALO, ...Object.values(IMG.w), ...Object.values(IMG.b)].map(src => { const i = new Image(); i.src = src; return i; });
+const rateSrc = k => `map/rate-${k}.webp`;
+const PRELOAD = [HALO, ...Object.keys(BOTS).map(id => faceOf(seatFor(id))), ...Object.keys(GRADE).map(rateSrc), ...Object.values(IMG.w), ...Object.values(IMG.b)].map(src => { const i = new Image(); i.src = src; return i; });
 const pieceSrc = p => IMG[isW(p) ? "w" : "b"][p.toLowerCase()];
 const pieceInner = p => `<img src="${pieceSrc(p)}" alt="" draggable="false" decoding="sync">`;
 const pieceCls = p => (isW(p) ? "w" : "b") + " t-" + p.toLowerCase();
@@ -316,18 +343,24 @@ let md = {}, table = 1, mode = "connecting", me = {id:"", name:"", gm:false}, ob
 let T = blank(), G = replay("", BEGIN), S = G.pos[0];
 let view = null, R = null;                         // position being looked at (null = live), review in progress
 let coaching = false;                              // rating moves as they are played; the GM decides
-const coach = makeCoach(() => { if (!drag && !R) render(); });
+let due = 0;                                       // scores can come in fast: redraw once for a bunch of them
+const soon = () => { due ||= setTimeout(() => { due = 0; if (!drag) render(); }, 50); };
+const coach = makeCoach(() => { if (!R) soon(); });
 let syncText = "", sel = null, targets = [], flipped = false, drag = null, down = null, note = "";
 
 const read = n => readTable(md, n);
 const live = () => G.pos.at(-1);
-const holds = c => mode === "offline" || (mode === "online" && T[c]?.i === me.id);
+const holds = c => (mode === "offline" && !botOf(T[c])) || (mode === "online" && T[c]?.i === me.id);
 const solo = () => holds("w") && holds("b");
 const over = () => overOf(T, G);
 const who = c => whoOf(T, c);
 const canMove = () => view === null && !R && !over() && holds(live().t);
 const canReset = () => mode !== "connecting" && (holds("w") || holds("b") || me.gm || (!T.w && !T.b));
-const canUndo = () => !R && G.moves.length > 0 && (solo() || (!over() && holds(other(live().t))));
+const botGame = () => ["w","b"].some(c => botOf(T[c]) && holds(other(c)));     // you against a bot
+const canUndo = () => !R && G.moves.length > (botGame() && holds(live().t) ? 1 : 0) && (solo() || (!over() && (botGame() || holds(other(live().t)))));
+/* someone at the table or the GM can bring in a bot, and so can anyone when nobody has sat down yet */
+const canBot = c => mode !== "connecting" && !T[c] && !botOf(T[other(c)]) && (mode === "offline" || !T[other(c)] || holds(other(c)) || me.gm);
+const canFree = c => T[c] && (T[c].i === me.id || me.gm || (botOf(T[c]) && (mode === "offline" || !T[other(c)] || holds(other(c)))));
 const canReview = () => G.moves.length > 0 && (over() || solo());
 const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const result = () => resultOf(T, G);
@@ -361,7 +394,7 @@ function render(anim){
       (showR ? `<span class="co r">${8-r}</span>` : "") + (showF ? `<span class="co f">${"abcdefgh"[f]}</span>` : "") +
       (p !== "." && isW(p) ? haloHTML() : "") +
       (p !== "." ? `<span class="p ${pieceCls(p)}">${pieceInner(p)}</span>` : "") +
-      (g && S.last[1] === i ? `<span class="badge g-${g.k}">${GRADE[g.k].icon}</span>` : "") + `</div>`;
+      (g && S.last[1] === i ? `<img class="badge g-${g.k}" src="${rateSrc(g.k)}" alt="${GRADE[g.k].name}" draggable="false">` : "") + `</div>`;
   }
   bd.innerHTML = h;
   if (focus !== undefined) sqEl(focus).focus({preventScroll:true});
@@ -388,7 +421,7 @@ function renderStatus(g, at){
   else if (view !== null) st.textContent = `Looking back, ${G.pos.length-1-view} ${G.pos.length-1-view === 1 ? "move" : "moves"} ago`;
   else if (over()) { st.textContent = result(); st.className = "alert"; }
   else {
-    st.textContent = (holds(c) && !solo() ? "Your turn" : mode === "online" && !T[c] ? `Waiting for someone to play ${SIDE[c]}` : `${who(c)} to move`) + (chk ? ". Check!" : "");
+    st.textContent = (holds(c) && !solo() ? "Your turn" : mode === "online" && !T[c] ? `Waiting for someone to play ${SIDE[c]}` : botOf(T[c]) ? `${who(c)} is thinking…` : `${who(c)} to move`) + (chk ? ". Check!" : "");
     if (chk) st.className = "alert";
   }
   if (g && !R && !note && !over()) {
@@ -425,22 +458,38 @@ const material = white => [...S.b].reduce((a, c) => a + (c !== "." && isW(c) ===
 function renderSides(){
   for (const [id, white] of [["top", flipped], ["bot", !flipped]]) {
     const el = $(id), c = white ? "w" : "b", got = lost(!white), lead = material(white) - material(!white), acc = R ? accuracy(c) : null;
-    const seat = mode !== "online" ? "" : !T[c] ? `<button class="seat" data-sit="${c}">Sit here</button>`
+    const bot = botOf(T[c]), add = canBot(c) ? `<button class="seat quiet" data-bot="${c}">Add bot</button>` : "";
+    const seat = bot ? (canFree(c) ? `<button class="seat quiet" data-free="${c}">Remove</button>` : "") : mode !== "online" ? add : !T[c] ? add + `<button class="seat" data-sit="${c}">Sit here</button>`
       : T[c].i === me.id ? `<button class="seat quiet" data-free="${c}">Leave</button>`
       : me.gm ? `<button class="seat quiet" data-free="${c}">Free seat</button>` : "";
     el.className = "side" + (S.t === c && !over() && !R ? " on" : "") + (mode === "online" && !T[c] ? " empty" : "");
-    el.innerHTML = `<span class="face"><img src="${pieceSrc(white ? "K" : "k")}" alt=""></span><b>${esc(who(c))}</b>` + (T[c] ? `<small>${SIDE[c]}</small>` : "") +
+    el.innerHTML = `<span class="face${bot ? " pic" : ""}"><img src="${bot ? faceOf(T[c]) : pieceSrc(white ? "K" : "k")}" alt=""></span><b>${esc(who(c))}</b>` + (bot ? `<small>Bot, ${bot.elo}</small>` : T[c] ? `<small>${SIDE[c]}</small>` : "") +
       `<span class="took">` + [..."qrbnp"].map(k => got[k] ? `<span class="grp" role="img" aria-label="${got[k]} ${NAME[k]} captured">` +
         `<img src="${pieceSrc(white ? k : k.toUpperCase())}" alt="">`.repeat(got[k]) + `</span>` : "").join("") + `</span>` +
       (acc !== null ? `<span class="lead">${acc.toFixed(1)}% accurate</span>` : lead > 0 ? `<span class="lead" aria-label="${lead} points ahead">+${lead}</span>` : "") + (R ? "" : seat);
   }
 }
 for (const id of ["top","bot"]) $(id).onclick = e => {
-  const b = e.target.closest("button"); if (!b || mode !== "online") return;
-  const {sit, free} = b.dataset;
+  const b = e.target.closest("button"); if (!b) return;
+  const {sit, free, bot} = b.dataset;
+  if (bot) return askBot(bot);
   if (sit && !T[sit]) { write({...T, [sit]:{i:me.id, n:me.name}}); orient(); render(); }
-  else if (free && T[free] && (T[free].i === me.id || me.gm)) write({...T, [free]:null});
+  else if (free && canFree(free)) write({...T, [free]:null});
 };
+function askBot(c){
+  const el = $("pick");
+  el.innerHTML = `<div class="box"><div class="ttl">Play against</div>` + Object.entries(BOTS).map(([id, b]) =>
+    `<button data-id="${id}"><img src="${faceOf(seatFor(id))}" alt=""><span><b>${b.name}</b><small>${b.elo}</small><i>${b.bio}</i></span></button>`).join("") + `<button class="cx">Cancel</button></div>`;
+  el.hidden = false; el.querySelector("button").focus();
+  el.onclick = e => {
+    const b = e.target.closest("button"); if (!b && e.target !== el) return;
+    el.hidden = true;
+    if (!b?.dataset.id || !canBot(c)) return;
+    const o = other(c);
+    write({...T, [c]:seatFor(b.dataset.id), ...(mode === "online" && !T[o] ? {[o]:{i:me.id, n:me.name}} : {})});
+    orient(); render();
+  };
+}
 
 /* ---------- move list ---------- */
 function renderMoves(at, rate){
@@ -449,7 +498,7 @@ function renderMoves(at, rate){
   ml.innerHTML = G.san.length ? G.san.map((m, i) => {
     const g = rate(i), n = i + off;
     return (n % 2 === 0 || i === 0 ? `<span class="no">${(n>>1)+1}${n % 2 ? "…" : "."}</span>` : "") +
-      `<button data-v="${i+1}"${at === i+1 ? ' aria-current="true"' : ""}>${g ? `<i class="dot g-${g.k}"></i>` : ""}${m}</button>`;
+      `<button data-v="${i+1}"${at === i+1 ? ' aria-current="true"' : ""}>${g ? `<img class="dot g-${g.k}" src="${rateSrc(g.k)}" alt="${GRADE[g.k].name}" title="${GRADE[g.k].name}">` : ""}${m}</button>`;
   }).join("") : `<span class="no">Moves will be listed here</span>`;
   const cur = ml.querySelector("[aria-current]");
   ml.scrollLeft = cur ? cur.offsetLeft - ml.clientWidth/2 + cur.offsetWidth/2 : 0;
@@ -458,7 +507,7 @@ function look(v){
   v = Math.max(0, Math.min(G.pos.length - 1, v));
   const was = view ?? G.pos.length - 1; if (v === was) return;
   view = v === G.pos.length - 1 && !R ? null : v;
-  sel = null; targets = []; po.hidden = true;
+  sel = null; targets = []; po.hidden = true; $("sum").hidden = true;
   if (over()) end.hidden = true;
   const step = v === was + 1 ? G.moves[was] : null, old = G.pos[was];
   render(step ? {...step, old} : null);
@@ -480,26 +529,41 @@ function accuracy(c){
 }
 async function startReview(){
   if (!canReview()) return;
-  const mine = R = {A:[], failed:false}, g = G;
+  const mine = R = {A:[], failed:false, done:false}, g = G;
   view = 0; sel = null; targets = []; end.hidden = true;
   render();
   try {
-    for (let i = 0; i < g.pos.length; i++) {
-      const line = await scorePosition(g, i);
-      if (R !== mine) return;
-      mine.A[i] = line;
-      if (!drag) render();
-    }
+    let next = 0;
+    await Promise.all(Array.from({length:LANES}, async () => {
+      while (next < g.pos.length && R === mine && !mine.failed) {
+        const i = next++, line = await scorePosition(g, i);
+        if (R !== mine) return;
+        mine.A[i] = line; soon();
+      }
+    }));
+    if (R !== mine) return;
+    mine.done = true; render();
+    if (view === 0) showSummary();
   } catch (e) { console.warn(e); if (R === mine) { mine.failed = true; render(); } }
 }
-function stopReview(){ R = null; view = null; render(); }
+/* how many of each kind both players made */
+function showSummary(){
+  const n = {w:{}, b:{}};
+  G.moves.forEach((_, i) => { const g = grade(G, R.A, i), c = G.pos[i].t; if (g) n[c][g.k] = (n[c][g.k] || 0) + 1; });
+  const head = c => `<th scope="col">${esc(who(c))}<b>${accuracy(c)?.toFixed(1) ?? "–"}%</b></th>`, cell = v => `<td${v ? "" : ' class="none"'}>${v || 0}</td>`;
+  $("sum").innerHTML = `<div class="box"><table><colgroup><col><col class="mid"><col></colgroup><thead><tr>${head("w")}<th scope="col">Accuracy</th>${head("b")}</tr></thead><tbody>` +
+    Object.entries(GRADE).map(([k, g]) => `<tr>${cell(n.w[k])}<th scope="row"><img src="${rateSrc(k)}" alt="">${g.name}</th>${cell(n.b[k])}</tr>`).join("") + `</tbody></table><button>Step through moves</button></div>`;
+  $("sum").hidden = false;
+}
+$("sum").onclick = e => { if (e.target.closest("button") || e.target === $("sum")) $("sum").hidden = true; };
+function stopReview(){ $("sum").hidden = true; R = null; view = null; render(); }
 function renderReview(g, at){
   const ev = $("ev"), ar = $("arrow"), a = R?.A[at]?.[0];
   ev.hidden = !R; ev.className = flipped ? "flip" : "";
   if (R) {
     if (a) { ev.firstChild.style.height = chance(a) * 100 + "%"; ev.setAttribute("aria-label", `Evaluation ${score(a)}`); }
-    const n = R.A.length;
-    sy.textContent = R.failed ? "The engine stopped. Close the review and try again" : n < G.pos.length ? `Reviewing position ${n+1} of ${G.pos.length}` : a ? `Evaluation ${score(a)}` : "";
+    const n = R.A.filter(Boolean).length;
+    sy.textContent = R.failed ? "The engine stopped. Close the review and try again" : n < G.pos.length ? `Reviewed ${n} of ${G.pos.length} positions` : a ? `Evaluation ${score(a)}` : "";
   } else sy.textContent = syncText;
   ar.innerHTML = "";
   if (g && !g.isBest && !["forced","book"].includes(g.k)) {
@@ -530,7 +594,7 @@ $("nw").onclick = () => {
   if (playing && !solo() && (holds("w") || holds("b"))) write({...T, x:holds("w") ? "w" : "b"});
   else newGame();
 };
-$("un").onclick = () => { if (canUndo()) write({...T, m:T.x ? G.m : G.m.slice(0, -3), x:null}, true); };
+$("un").onclick = () => { if (canUndo()) write({...T, m:T.x ? G.m : G.m.slice(0, botGame() && holds(live().t) ? -6 : -3), x:null}, true); };
 $("rv").onclick = () => R ? stopReview() : startReview();
 $("co").onclick = () => {
   const on = !coaching;
@@ -551,11 +615,13 @@ $("sn").onclick = () => {
 let onMap = [], scene = false, may = {put:false, take:false};
 function renderMap(){
   const here = onMap.some(i => i.metadata[BOARD].t === table), b = $("mp");
+  if (R) { b.hidden = !R.done; b.textContent = "Summary"; b.classList.remove("quiet"); return; }
   b.hidden = !(mode === "online" && scene && (here ? may.take : may.put));
   b.textContent = here ? "Take off map" : "Put on map";
   b.classList.toggle("quiet", here);
 }
 $("mp").onclick = async () => {
+  if (R) return showSummary();
   const ids = onMap.filter(i => i.metadata[BOARD].t === table).map(i => i.id);
   $("mp").disabled = true;
   try {
@@ -668,7 +734,7 @@ function show(nt, noSlide, quiet){                 // draw a new record of the t
   if (same && !quiet) return render();             // only the seats changed
   const step = !quiet && G.start === old.start && G.m.length === old.m.length + 3 && G.m.startsWith(old.m);
   if (!step) end.innerHTML = "";
-  R = null; view = null; sel = null; targets = []; po.hidden = true; note = "";
+  R = null; view = null; sel = null; targets = []; po.hidden = $("sum").hidden = $("pick").hidden = true; note = "";
   render(step ? {...G.moves.at(-1), old:old.pos.at(-1), noSlide} : null);
   if (step) sfx(old.pos.at(-1), live(), !noSlide);
 }
@@ -676,13 +742,15 @@ function write(nt, noSlide){
   nt.r = T.r + 1;
   md = {...md, [key(table)]:nt};
   show(read(table), noSlide);
-  if (!obr) return;
+  if (!obr) return localBots();
   writing++;
   obr.room.setMetadata({[key(table)]:nt}).catch(() => {
     obr.room.getMetadata().then(m => { md = m; show(read(table)); say("That didn't reach the room. Try again"); }).catch(() => {});
   }).finally(() => { writing--; });
 }
-function orient(){ flipped = mode === "online" && holds("b") && !holds("w"); }
+/* without a room there is no background page, so the bots play from here */
+const localBots = makeBots({tables:1, read, write:(n, t) => write(t), mine:() => true});
+function orient(){ flipped = holds("b") && !holds("w"); }
 function goTable(n){
   table = n; end.innerHTML = "";
   try { localStorage.setItem("acornTable:" + obr?.room.id, n); } catch {}

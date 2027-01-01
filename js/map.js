@@ -2,6 +2,7 @@
    Only the wooden board is a shared item. Each player's app draws the pieces on it as local
    items from the game in the room, so nobody can shove a piece around outside the rules. */
 import {isW, enc, replay, legal, whiteToMove, inCheck} from "./rules.js";
+import {botOf, faceOf} from "./bots.js";
 import {makeCoach} from "./coach.js";
 import {GRADE} from "./review.js";
 import {BOARD, coachOn, key, SIDE, other, readTable, startOf, whoOf, overOf, resultOf} from "./table.js";
@@ -123,11 +124,13 @@ export function runMap(sdk){
         const p = centre(B, s.last[1]), z = unit(B);
         put(`${B.id}/rate${n}`, image(`rate-${g.k}.webp`, 96, 96, 224, 48, 48), {x:p.x + .38 * Math.abs(z.x), y:p.y - .38 * Math.abs(z.y)}, 400, "CHARACTER", 0);
       }
+      for (const side of "wb") if (botOf(B.T[side]))       // a bot's portrait sits beside the board, at its own end
+        put(`${B.id}/face-${side}`, image("../" + faceOf(B.T[side]), 192, 192, 170, 96, 96), spot(B, EDGE + .75, side === "w" ? 3.2 : -3.2), 90, "CHARACTER", 0);
       if (canShift(B)) GRIPS.forEach(([n, x, y], k) => put(`${B.id}/grip${k}`, image(`grip-${n}.webp`, 128, 128, 210, 64, 64), spot(B, x, y), 600, "CHARACTER", n === "size" ? B.item.rotation + (x * y > 0 ? 0 : 90) : 0));
       const c = s.t, half = SIZE / 2 / SQ, u = unit(B), a = B.item.rotation * Math.PI / 180;
       let top = B.item.position.y - half * (Math.abs(u.x * Math.sin(a)) + Math.abs(u.y * Math.cos(a)));
       if (canShift(B)) GRIPS.slice(0, 2).forEach(([, x, y]) => { top = Math.min(top, spot(B, x, y).y - .35 * Math.abs(u.y)); });   // clear of the grips when they are on top
-      out.set(`${B.id}/label`, {B, text:o ? resultOf(B.T, B.G) : (holds(B, c) && !holds(B, other(c)) ? "Your turn" : !B.T[c] ? `Waiting for someone to play ${SIDE[c]}` : `${whoOf(B.T, c)} to move`) + (inCheck(s) ? ". Check!" : "") + (g && !o ? `. ${B.G.san[n-1]} ${GRADE[g.k].text}` : ""),
+      out.set(`${B.id}/label`, {B, text:o ? resultOf(B.T, B.G) : (holds(B, c) && !holds(B, other(c)) ? "Your turn" : !B.T[c] ? `Waiting for someone to play ${SIDE[c]}` : botOf(B.T[c]) ? `${whoOf(B.T, c)} is thinking` : `${whoOf(B.T, c)} to move`) + (inCheck(s) ? ". Check!" : "") + (g && !o ? `. ${B.G.san[n-1]} ${GRADE[g.k].text}` : ""),
         position:{x:B.item.position.x, y:top - 6}, rotation:0, scale:{x:1, y:1}, zIndex:1, layer:"TEXT"});
     }
     return out;
