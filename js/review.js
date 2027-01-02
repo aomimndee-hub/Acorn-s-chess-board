@@ -66,7 +66,7 @@ function read(e, l){
 }
 /* search a position. Scores are always from white's side: [{cp, mate, uci}] with the best line first */
 export function search(f, {go, count = 2, fresh = true, soon = true}){
-  const id = [f, go, count].join("|");
+  const id = [f, go, count, fresh].join("|");      // a search that builds on earlier ones may end differently
   if (cache.has(id)) return Promise.resolve(cache.get(id));
   if (!pending.has(id)) pending.set(id, new Promise((ok, fail) => {
     jobs[soon ? "unshift" : "push"]({f, go, count, fresh, ok, fail, lines:[], sign:f.split(" ")[1] === "w" ? 1 : -1});
