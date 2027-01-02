@@ -1,6 +1,6 @@
 /* Game review: Stockfish scores every position, then each move is graded by how much
    winning chance it gave away (the same idea, and the same cut-offs, chess.com describes). */
-import {START, VAL, isW, whiteToMove, legal, mv, fen, sqIndex, gen, attacked, hasMove, inCheck} from "./rules.js";
+import {START, VAL, isW, whiteToMove, legal, mv, fen, sqIndex, sqName, gen, attacked, hasMove, inCheck} from "./rules.js";
 
 /* in the order chess.com lists them; the pictures are map/rate-<key>.webp */
 export const GRADE = {
@@ -96,6 +96,39 @@ export function sacrifice(s, n, {f, t}){
   }
   return false;
 }
+/* what the side to move can win with one capture, allowing for one recapture */
+function grab(s){
+  const me = whiteToMove(s); let top = 0;
+  for (let i = 0; i < 64; i++) if (s.b[i] !== "." && isW(s.b[i]) === me) for (const t of gen(s.b, i, s.e, true)) {
+    if (s.b[t] === "." || isW(s.b[t]) === me) continue;
+    const v = VAL[s.b[t].toLowerCase()]; if (v <= top || !legal(s, i).includes(t)) continue;
+    const c = mv(s, i, t); top = Math.max(top, attacked(c.b, t, !me) ? v - VAL[s.b[i].toLowerCase()] : v);
+  }
+  return top;
+}
+/* what the other side wins by taking the piece on q, after my best capture in return */
+function loses(n, q, won = 0){
+  const foe = whiteToMove(n), v = VAL[n.b[q].toLowerCase()] - won;
+  if (v < 2 || !attacked(n.b, q, foe)) return false;
+  for (let i = 0; i < 64; i++) if (n.b[i] !== "." && isW(n.b[i]) === foe && legal(n, i).includes(q) && v - grab(mv(n, i, q)) >= 2) return true;
+  return false;
+}
+/* does the move leave another piece to be taken, that could have been kept? */
+function leaves(s, n, m){
+  if (inCheck(s)) return false;
+  const me = whiteToMove(s), won = s.b[m.t] === "." ? 0 : VAL[s.b[m.t].toLowerCase()];
+  for (let q = 0; q < 64; q++) {
+    const c = n.b[q]; if (q === m.t || c === "." || isW(c) !== me || "pk".includes(c.toLowerCase()) || !loses(n, q, won)) continue;
+    if (s.b[q] !== c || !loses({...s, t:me ? "b" : "w", e:-1}, q)) return true;         // the move itself puts it up for capture
+    if (legal(s, q).some(t => !loses(mv(s, q, t), t, s.b[t] === "." ? 0 : VAL[s.b[t].toLowerCase()]))) return true;    // it had somewhere to go
+  }
+  return false;
+}
+/* a piece given up, moved or left behind. Promoting doesn't count */
+export const gives = (s, n, m) => !m.p && (sacrifice(s, n, m) || leaves(s, n, m));
+/* brilliant moves need a game that isn't won anyway: a is the scored position, own the mover's view, u the move */
+export const open = (a, own, u) => { const other = a[0].uci.slice(0, 4) === u.slice(0, 4) ? a[1] : a[0]; return !other || own(other) < .97; };
+
 const options = s => { let n = 0; for (let i = 0; i < 64; i++) if (s.b[i] !== "." && isW(s.b[i]) === whiteToMove(s)) n += legal(s, i).length; return n; };
 
 /* could the side that just moved mate next, if the other side did nothing? */
@@ -146,7 +179,7 @@ function work(g, A, i){
   let k;
   if (inBook(g, i)) k = "book";
   else if (options(s) === 1) k = "forced";
-  else if (loss <= .02 && after >= .5 && before < .97 && sacrifice(s, g.pos[i+1], m)) k = "brilliant";
+  else if (loss <= .02 && after >= .5 && open(a, own, sqName(m.f) + sqName(m.t)) && gives(s, g.pos[i+1], m)) k = "brilliant";
   else if (isBest) k = a[1] && !retake && after >= .4 && before - own(a[1]) >= .15 ? "great" : "best";
   else if (loss > .1 && gift > .1 && after >= .4) k = "miss";
   else if (loss > .02 && loss <= .1 && !retake && tricky(s, m, best)) k = "tricky";
