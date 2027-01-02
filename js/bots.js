@@ -1,7 +1,7 @@
 /* Players made of code. A bot sits at a table like anyone else, with an id that starts with "bot:".
    Its moves are made by the app of the person playing against it. */
 import {isW, VAL, enc, replay, legal, mv, whiteToMove, sqIndex, sqName} from "./rules.js";
-import {search, scorePosition, fenOf, chance, grade, gives, open, inBook} from "./review.js";
+import {search, scorePosition, fenOf, chance, grade, gives, open, winning, inBook, mainLine, SLACK} from "./review.js";
 import {TABLES, key, other, readTable, startOf} from "./table.js";
 
 /* slip: how often it plays without looking. eyes: how many of the best moves it considers. book: how well it knows the openings. heat: how far from the best move it may stray, in winning chance */
@@ -9,7 +9,7 @@ export const BOTS = {
   acorn:{name:"Acorn", elo:"100–300", bio:"Still learning how the pieces move", depth:1, slip:.45, heat:.16},
   fuyu:{name:"Fuyu", elo:"400–800", bio:"Takes what you leave hanging, but slips up", depth:3, slip:.14, heat:.07, steady:true, book:.6},
   xacorn:{name:"XAcorn", elo:"1200–2000", bio:"Sees tactics coming and rarely gives anything away", depth:7, slip:0, heat:.09, steady:true, eyes:5, book:1},
-  fih:{name:"BrilliantFih", elo:"Brilliant or nothing", bio:"Hunts for a brilliant sacrifice on every move", hunts:true, give:.14, eager:.8, close:.5, wide:14, replies:7}
+  fih:{name:"BrilliantFih", elo:"Brilliant or nothing", bio:"Hunts for a brilliant sacrifice on every move", hunts:true, give:.14, eager:.8, close:.5, wide:30, replies:7, calm:.8}
 };
 export const seatFor = id => ({i:"bot:" + id, n:BOTS[id].name});
 export const botOf = seat => seat?.i.startsWith("bot:") ? BOTS[seat.i.slice(4)] || null : null;
@@ -47,7 +47,7 @@ function worth(g, l){
 async function strong(g, {depth, slip, heat, steady, eyes = 40, book = 0}, roll){
   const s = g.pos.at(-1), all = allMoves(s);
   if (all.length === 1) return all[0];
-  if (roll() < book) { const known = all.filter(m => inBook(after(g, m), g.moves.length)); if (known.length) return draw(known, () => 1, roll); }
+  if (roll() < book) { const known = all.filter(m => mainLine(after(g, m), g.moves.length)); if (known.length) return draw(known, () => 1, roll); }
   if (roll() < slip) return draw(all, m => s.b[m.t] === "." ? 1 : 1 + VAL[s.b[m.t].toLowerCase()], roll);   // eyes on whatever can be taken
   const few = depth > 1 && [...s.b].filter(c => c !== ".").length < 12 ? 3 : 0;     // look further in the endgame, or it never finds the mate
   const lines = (await search(fenOf(g, g.pos.length - 1), {go:"depth " + (depth + few), count:Math.min(eyes, all.length)})).filter(Boolean);
@@ -58,20 +58,22 @@ async function strong(g, {depth, slip, heat, steady, eyes = 40, book = 0}, roll)
 
 /* try every sound sacrifice and play one that really would be rated brilliant. Otherwise set one up.
    give: how much winning chance it may spend on the set-up. eager: what a likely brilliant move is worth to it.
-   close: what a sacrifice that almost works counts for, next to one that does */
-async function hunt(g, {give, eager, close, wide, replies}, roll){
+   close: what a sacrifice that almost works counts for, next to one that does.
+   calm: how good it likes its game to be. In a won game nothing is brilliant any more */
+async function hunt(g, {give, eager, close, wide, replies, calm}, roll){
   const i = g.pos.length - 1, s = g.pos[i], w = whiteToMove(s), all = allMoves(s), own = l => w ? chance(l) : 1 - chance(l);
   const offersIn = z => allMoves(z).filter(m => gives(z, mv(z, m.f, m.t, m.p), m));
   const among = moves => " searchmoves " + moves.map(uci).join(" ");
   if (all.length === 1) return all[0];
   const scores = []; scores[i] = await scorePosition(g, i, true); if (i) scores[i-1] = await scorePosition(g, i-1, true);
   const best = own(scores[i][0]);
+  const at = n => fenOf(n, n.pos.length - 1);
   /* the replies the opponent is likely to choose, each with its weight and the sacrifices it would allow */
   async function outlook(n){
     if (n.over) return [];
-    const lines = (await search(fenOf(n, i+1), {go:"depth 6", count:replies, fresh:false})).filter(Boolean), good = Math.min(...lines.map(own));
+    const lines = (await search(at(n), {go:"depth 6", count:replies, fresh:false})).filter(Boolean), good = Math.min(...lines.map(own));
     return Promise.all(lines.map(async l => {
-      const q = after(n, fromUci(l.uci)), x = {p:.03 + Math.exp((good - own(l)) / .12), f:fenOf(q, i+2), offers:q.over || inBook(q, i+1) ? [] : offersIn(q.pos.at(-1))};
+      const q = after(n, fromUci(l.uci)), x = {q, p:.03 + Math.exp((good - own(l)) / .12), f:at(q), offers:q.over || inBook(q, q.moves.length - 1) ? [] : offersIn(q.pos.at(-1))};
       x.ok = x.offers.length ? await sound(x, 8) : 0;
       return x;
     }));
@@ -81,13 +83,13 @@ async function hunt(g, {give, eager, close, wide, replies}, roll){
     const [bold] = await search(x.f, {go:"depth " + depth + among(x.offers), count:1, fresh:false});
     if (!bold || own(bold) < .4) return 0;
     const all = await search(x.f, {go:"depth " + depth, count:2, fresh:false}), gap = own(all[0]) - own(bold);
-    if (!open(all, own, bold.uci)) return 0;
-    return gap <= .02 && own(bold) >= .5 ? 1 : close * Math.max(0, 1 - gap / .15);
+    if (!open(all, w, bold.uci)) return 0;
+    return gap <= SLACK && own(bold) >= .5 ? 1 : close * Math.max(0, 1 - gap / .15);
   }
   /* the chance that a brilliant move is there next turn */
   const promise = list => list.reduce((a, x) => a + x.ok * x.p, 0) / (list.reduce((a, x) => a + x.p, 0) || 1);
   /* a won game has no brilliant moves left, so it would rather keep the other side in it */
-  const room = c => c > .9 ? (.9 - c) * 2 : c < .55 ? (c - .55) * 2 : 0;
+  const room = c => c > calm ? (calm - c) * 2 : c < .55 ? (c - .55) * 2 : 0;
   async function choose(list){
     const c = await Promise.all(list.map(async x => ({m:x.m, next:await outlook(x.n), rest:room(x.c) - (inBook(x.n, i) ? .02 : 0) + roll() * .004})));
     const value = x => eager * promise(x.next) + x.rest;
@@ -98,7 +100,7 @@ async function hunt(g, {give, eager, close, wide, replies}, roll){
       x.sure = true;
     }
   }
-  const bold = best >= .48 && !(scores[i][1] && own(scores[i][1]) >= .97) ? offersIn(s) : [];
+  const bold = best >= .48 && !(scores[i][1] && winning(scores[i][1], w)) ? offersIn(s) : [];
   if (bold.length) {
     const near = (await search(fenOf(g, i), {go:"depth 9" + among(bold), count:bold.length})).filter(l => l && own(l) >= best - .08).slice(0, 10);
     /* rated brilliant right away, and after the longer look a review takes */
@@ -114,11 +116,11 @@ async function hunt(g, {give, eager, close, wide, replies}, roll){
       const fair = deep.filter(x => x.r.loss <= .04 && x.c >= .45); if (fair.length) return fair[0].m;
     }
   }
-  const lines = (await search(fenOf(g, i), {go:"depth 9", count:Math.min(wide, all.length)})).filter(Boolean).map(l => { const m = fromUci(l.uci); return {m, n:after(g, m), v:worth(g, l), c:own(l)}; });
+  const lines = (await search(fenOf(g, i), {go:"depth 9", count:Math.min(wide, all.length)})).filter(Boolean).map(l => { const m = fromUci(l.uci); return {m, n:after(g, m), v:worth(g, l), c:own(l), won:winning(l, w)}; });
   const top = lines.reduce((a, x) => x.v > a.v ? x : a);
-  /* too late for brilliance, or the game has gone on long enough: finish it. When far ahead it can afford to pass up some winnings */
-  const spend = (top.c > .9 ? .2 : give) + (top.v > 1 ? .1 : 0), left = lines.filter(x => x.c < .97 && x.v >= top.v - spend && x.c >= Math.min(.5, top.c - .02));
-  if (top.v > 1.08 || g.moves.length > 120 || !left.length) return top.m;
+  /* mate in three at most, or the game has gone on long enough: finish it. When far ahead it gives some of that back, to have a game again */
+  const spend = top.c > calm ? Math.max(give, top.c - .6) + (top.v > 1 ? .1 : 0) : give, left = lines.filter(x => !x.won && x.v >= top.v - spend && x.c >= Math.min(.5, top.c - .02));
+  if (top.v > 1.094 || g.moves.length > 120 || !left.length) return top.m;
   return choose(left);
 }
 export async function pickMove(g, bot, salt = ""){
